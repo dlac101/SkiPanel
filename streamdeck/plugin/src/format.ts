@@ -1,7 +1,7 @@
 // Turns SkiPanel's live state into short key titles (about 10 characters a line, 3 lines at 12 px).
 import type { GameState } from "./link.js";
 
-export const DISPLAYS = ["money", "level", "weather", "trails", "guests", "speed", "staff"] as const;
+export const DISPLAYS = ["money", "level", "weather", "trails", "snow", "guests", "speed", "staff"] as const;
 export type Display = (typeof DISPLAYS)[number];
 
 /** 1234 -> "1.2K", 1250000 -> "1.25M". */
@@ -27,7 +27,8 @@ export function title(display: Display, state: GameState | undefined): string {
 		case "money": {
 			const m = state.money;
 			if (!m) return "Money\n?";
-			return `${money(m.balance)}\n${m.loans > 0 ? `${m.loans} loan${m.loans > 1 ? "s" : ""}\n${money(m.loanTotal)}` : "No loans"}`;
+			const loans = m.loans > 0 ? `${m.loans} loan${m.loans > 1 ? "s" : ""}\n${money(m.loanTotal)}` : "No loans";
+			return `${money(m.balance)}\n${m.frozen ? "frozen" : loans}`;
 		}
 		case "level": {
 			const p = state.progress;
@@ -45,6 +46,13 @@ export function title(display: Display, state: GameState | undefined): string {
 			if (!t) return "Trails\n?";
 			return `${t.open} open\n${t.closed} closed\n${t.groomed} groomed`;
 		}
+		case "snow": {
+			const s = state.snow;
+			if (!s) return "Snow\n?";
+			if (s.count === 0) return "No snow-\nblowers";
+			const extras = [s.free && "free", s.boost !== 1 && `x${s.boost}`].filter(Boolean).join(" ");
+			return `${s.blowing}/${s.count}\nblowing${extras ? `\n${extras}` : ""}`;
+		}
 		case "guests": {
 			const g = state.guests;
 			if (!g) return "Guests\n?";
@@ -59,7 +67,13 @@ export function title(display: Display, state: GameState | undefined): string {
 		case "staff": {
 			const s = state.staff;
 			if (!s) return "Staff\n?";
-			const on = [s.tireless && "tireless", s.noBreakdowns && "no break", s.xpFactor > 1 && `XP x${Math.round(s.xpFactor)}`].filter(Boolean);
+			const on = [
+				s.tireless && "tireless",
+				s.noBreakdowns && "no break",
+				s.xpFactor > 1 && `XP x${Math.round(s.xpFactor)}`,
+				(s.restFactor ?? 1) > 1 && `rest x${s.restFactor}`,
+				(s.perBuilding ?? 1) > 1 && `${s.perBuilding}x/bldg`,
+			].filter(Boolean);
 			return on.length ? `Staff\n${on.join("\n")}` : "Staff\nnormal";
 		}
 	}

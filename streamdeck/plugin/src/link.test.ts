@@ -26,6 +26,9 @@ test("titles", () => {
 	expect(compact(2000)).toBe("2,000");
 	expect(title("money", base({ money: { balance: 1253400, loans: 2, loanTotal: 40000 } }))).toBe("$1.25M\n2 loans\n$40K");
 	expect(title("money", undefined)).toBe("SkiPanel\noffline");
+	expect(title("money", base({ money: { balance: 2000, loans: 0, loanTotal: 0, frozen: true } }))).toBe("$2,000\nfrozen");
+	expect(title("snow", base({ snow: { count: 2, blowing: 1, free: true, boost: 10 } }))).toBe("1/2\nblowing\nfree x10");
+	expect(title("snow", base({ snow: { count: 0, blowing: 0, free: false, boost: 1 } }))).toBe("No snow-\nblowers");
 	expect(title("weather", base({ weather: { type: 2, name: "Snowing", tempC: -8, tempF: 17.6, nextChange: 3.21, heldF: 17.6, auto: true } }))).toBe("Snowing\n18°F snow\nnext 3.2h");
 });
 
