@@ -261,3 +261,14 @@
   lights; Daylight gave back its own 18:00) -> standard 21:00. Loaded 17:36 (Lights key reads "select a trail"
   with no panel open); a press that extends hours hasn't been tried in game yet.
 - Slip: commit d274172 also swept in the More guests session's guests.lua (staged the whole Scripts folder).
+
+## Hiring cap (user asked 2026-12-19; read only so far)
+
+- `UStaffSubsystem`: GetHiringPool() (Lua table of FStaffMember, :get()), HireFromPool(StaffId), GetRoster(),
+  GetUnassignedStaff(), GetStaffCount(role), GetMaxStaffPerBuilding(role), GetDailyWage(role). Pool lives in
+  FStaffSaveData.HiringPool with HiringRngSeed; no reflected pool-size or staff-cap setting in
+  UStaffSettingsDataAsset (RoleConfigs only carry BaseWage, MaxPerBuilding).
+- Live: pool 14 (Liftie 5, Ski Patrol 3, Groomer 3, Maintenance 3); roster 42, unassigned 0; max per building
+  5/4/5/5 (Staff x2/bldg on). Staff menu (UStaffManagementMenuWidget.HiringRows) has 14 rows, all HireButtons
+  enabled; tab label "Hiring 11". So no disabled hire button; asked the user what the cap looks like.
+
