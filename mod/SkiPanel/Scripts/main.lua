@@ -38,6 +38,7 @@ local okCmd, errCmd = pcall(function()
     local staff = require("skipanel.features.staff")
     local time = require("skipanel.features.time")
     local guests = require("skipanel.features.guests")
+    local snow = require("skipanel.features.snow")
 
     local function onOff(word, default)
         if word == nil then return default end
@@ -49,7 +50,7 @@ local okCmd, errCmd = pcall(function()
 
     commands.add("status", "everything at a glance", function()
         local lines = {}
-        for _, f in ipairs({ money.status, progress.status, weather.status, trails.status, time.status, guests.status }) do
+        for _, f in ipairs({ money.status, progress.status, weather.status, trails.status, snow.status, time.status, guests.status }) do
             local ok, msg = pcall(f)
             lines[#lines + 1] = ok and msg or ("? " .. tostring(msg))
         end
@@ -57,7 +58,10 @@ local okCmd, errCmd = pcall(function()
     end)
 
     -- Money
-    commands.add("money", "add money: sp money [amount]", function(args)
+    commands.add("money", "sp money [amount] | set <amount> | freeze [on|off]", function(args)
+        local action = (args[1] or ""):lower()
+        if action == "set" then return money.setMoney(args[2]) end
+        if action == "freeze" then return money.freeze(onOff(args[2], true)) end
         return money.addMoney(tonumber(args[1]) or cfg.add_money_amount or 100000)
     end)
     commands.add("payloans", "pay off every loan (SkiPanel covers the cost)", function(_, reply)
@@ -99,13 +103,26 @@ local okCmd, errCmd = pcall(function()
         return trails.status()
     end)
 
-    -- Staff (session-only settings)
-    commands.add("staff", "sp staff <tireless|nobreakdowns> [on|off] | xp <factor> | wages <factor>", function(args)
+    -- Snowmaking (free and boost are session-only)
+    commands.add("snow", "sp snow [start|stop] | free [on|off] | boost <factor>|off", function(args)
         local action = (args[1] or ""):lower()
+        if action == "start" then return snow.setBlowing(true) end
+        if action == "stop" then return snow.setBlowing(false) end
+        if action == "free" then return snow.setFree(onOff(args[2], true)) end
+        if action == "boost" then return snow.setBoost(args[2] and args[2]:lower() or 10) end
+        return snow.status()
+    end)
+
+    -- Staff (session-only settings)
+    commands.add("staff", "sp staff <tireless|nobreakdowns> [on|off] | xp|wages|rest|perbuilding <factor>|off", function(args)
+        local action = (args[1] or ""):lower()
+        local factor = args[2] and args[2]:lower() or nil
         if action == "tireless" then return staff.tireless(onOff(args[2], true)) end
         if action == "nobreakdowns" then return staff.noBreakdowns(onOff(args[2], true)) end
-        if action == "xp" then return staff.fastPromotions(args[2]) end
-        if action == "wages" then return staff.wageMultiplier(args[2]) end
+        if action == "xp" then return staff.fastPromotions(factor == "off" and 1 or factor) end
+        if action == "wages" then return staff.wageMultiplier(factor == "off" and 1 or factor) end
+        if action == "rest" then return staff.fastRest(factor or 10) end
+        if action == "perbuilding" then return staff.perBuilding(factor or 2) end
         return staff.status()
     end)
 
@@ -117,8 +134,9 @@ local okCmd, errCmd = pcall(function()
     end)
 
     -- Guests
-    commands.add("guests", "sp guests | sp guests cheer [happiness] [budget]", function(args)
+    commands.add("guests", "sp guests | cheer [happiness] [budget] | rich [factor=3]", function(args)
         if (args[1] or ""):lower() == "cheer" then return guests.cheerUp(args[2], args[3]) end
+        if (args[1] or ""):lower() == "rich" then return guests.rich(args[2]) end
         return guests.status()
     end)
 
@@ -146,6 +164,7 @@ local okCmd, errCmd = pcall(function()
                 progress = progress.state,
                 weather = weather.state,
                 trails = trails.state,
+                snow = snow.state,
                 staff = staff.state,
                 speed = time.state,
                 guests = guests.state,

@@ -36,6 +36,27 @@ function M.state(happinessEvery)
     return { count = g:GetGuestCount(), happiness = lastHappiness }
 end
 
+-- Gives every guest on the mountain at least `factor` times the budget they arrived with (InitialBudget),
+-- so they can spend more today. One-off: guests who arrive later are normal. Untested, like cheerUp.
+function M.rich(factor)
+    factor = tonumber(factor) or 3
+    if factor <= 0 or factor > 100 then error("factor must be between 0 and 100") end
+    local g = game.require("GuestSimulationSubsystem")
+    local n, added = 0, 0
+    g.Guests:ForEach(function(_, e)
+        local guest = e:get()
+        local target = math.floor(guest.InitialBudget * factor)
+        if guest.Budget < target then
+            added = added + (target - guest.Budget)
+            guest.Budget = target
+        end
+        n = n + 1
+    end)
+    if n == 0 then return "No guests on the mountain." end
+    return string.format("%d guest(s) now have at least %gx their starting budget (%s added in total).", n, factor,
+        game.formatMoney(added))
+end
+
 -- Sets every current guest's happiness (and optionally adds budget). Untested; see the note above.
 function M.cheerUp(happiness, extraBudget)
     happiness = tonumber(happiness) or 1.0

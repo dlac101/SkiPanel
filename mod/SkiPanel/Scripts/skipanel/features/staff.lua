@@ -3,7 +3,8 @@
 -- restarts. Originals are remembered so every tweak can be undone. Whether the staff sim picks up a changed
 -- value at once (rather than caching it) is not verified yet.
 -- The staff roster itself is only reachable through UFunctions returning arrays (GetRoster), which crashed
--- UE4SS 3 in Manor Lords, so per-member edits (refill stamina, existing wages) are not done here yet.
+-- UE4SS 3 in Manor Lords, so per-member edits (refill stamina, promotions, existing wages) are not done here
+-- yet; fastRest is the stand-in for a refill.
 local game = require("skipanel.game")
 
 local M = {}
@@ -81,6 +82,47 @@ function M.wageMultiplier(factor)
     return "Base wages for new hires: " .. table.concat(parts, ", ")
 end
 
+-- Staff recover stamina `factor` times faster, on breaks and while idle (read live: 30 and 10 per hour).
+-- This stands in for "refill stamina": the roster can only be read through UFunction arrays (see above).
+local restFactor = 1
+function M.fastRest(factor)
+    if factor == nil or factor == "off" then factor = 1 end
+    factor = tonumber(factor)
+    if factor == nil or factor <= 0 then error("factor must be positive (or off)") end
+    local s = settings()
+    for _, name in ipairs({ "StaminaRecoveryPerBreakHour", "IdleStaminaRecoveryPerHour" }) do
+        if originals[name] == nil then originals[name] = s[name] end
+        s[name] = originals[name] * factor
+    end
+    restFactor = factor
+    return string.format("Staff recover stamina %gx as fast (%.0f per hour on a break, %.0f idle).", factor,
+        s.StaminaRecoveryPerBreakHour, s.IdleStaminaRecoveryPerHour)
+end
+
+-- Allows `factor` times as many staff per building for every role (read live: 5, 4, 5, 5). Session-only, like
+-- every setting here. Untested: whether the game re-checks the limit on load and unassigns the extra staff
+-- after a restart.
+local originalMax = nil -- role index -> MaxPerBuilding
+local perBuildingFactor = 1
+function M.perBuilding(factor)
+    if factor == nil or factor == "off" then factor = 1 end
+    factor = tonumber(factor)
+    if factor == nil or factor < 1 or factor > 10 then error("factor must be between 1 and 10 (or off)") end
+    local s = settings()
+    if originalMax == nil then
+        originalMax = {}
+        s.RoleConfigs:ForEach(function(i, e) originalMax[i] = e:get().MaxPerBuilding end)
+    end
+    local parts = {}
+    s.RoleConfigs:ForEach(function(i, e)
+        local role = e:get()
+        role.MaxPerBuilding = math.floor(originalMax[i] * factor + 0.5)
+        parts[#parts + 1] = role.DisplayName:ToString() .. " " .. role.MaxPerBuilding
+    end)
+    perBuildingFactor = factor
+    return "Staff per building: " .. table.concat(parts, ", ")
+end
+
 -- Live values for the Stream Deck link: which SkiPanel staff tweaks are on.
 function M.state()
     local s = settings()
@@ -92,6 +134,8 @@ function M.state()
         tireless = s.BaseStaminaDecayPerHour == 0,
         noBreakdowns = s.GroomerBreakdownBaseChance == 0 and s.GroomerBreakdownSnowingBonus == 0,
         xpFactor = factor,
+        restFactor = restFactor,
+        perBuilding = perBuildingFactor,
     }
 end
 
