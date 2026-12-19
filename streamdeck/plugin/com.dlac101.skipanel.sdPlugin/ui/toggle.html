@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<link rel="stylesheet" href="pi.css" />
+		<script src="pi.js"></script>
+	</head>
+	<body>
+		<label for="preset">Preset</label>
+		<select id="preset">
+			<option value="">Custom</option>
+			<option value="weather.heldF=10|temp 10F hold|temp off">Hold 10°F</option>
+			<option value="weather.heldF=35|temp 35F hold|temp off">Hold 35°F</option>
+			<option value="speed.heldRate=20|speed 20 hold|speed off">Speed 20x (held)</option>
+			<option value="staff.tireless|staff tireless on|staff tireless off">Tireless staff</option>
+			<option value="staff.noBreakdowns|staff nobreakdowns on|staff nobreakdowns off">No snowcat breakdowns</option>
+			<option value="staff.xpFactor>1|staff xp 10|staff xp 1">Staff XP x10</option>
+		</select>
+		<label for="watch">On while</label>
+		<input id="watch" data-setting="watch" placeholder="weather.heldF=10" />
+		<label for="on">Command to turn on</label>
+		<input id="on" data-setting="on" placeholder="temp 10F hold" />
+		<label for="off">Command to turn off</label>
+		<input id="off" data-setting="off" placeholder="temp off" />
+		<p class="hint">
+			The key lights up while "On while" is true in the game: a value such as <code>staff.tireless</code>, or a
+			comparison such as <code>weather.heldF=10</code> or <code>staff.xpFactor&gt;1</code>. Values:
+			<code>weather.heldF</code>, <code>weather.tempF</code>, <code>speed.heldRate</code>, <code>staff.tireless</code>,
+			<code>staff.noBreakdowns</code>, <code>staff.xpFactor</code>, <code>money.loans</code>.
+		</p>
+		<script>
+			const preset = document.getElementById("preset");
+			const fields = ["watch", "on", "off"].map((id) => document.getElementById(id));
+			preset.addEventListener("change", (ev) => {
+				ev.stopPropagation();
+				if (!preset.value) return;
+				preset.value.split("|").forEach((v, i) => (fields[i].value = v));
+				window.skipanelSave();
+			});
+			document.addEventListener("settings", () => {
+				const current = fields.map((f) => f.value).join("|");
+				preset.value = [...preset.options].some((o) => o.value === current) ? current : "";
+			});
+		</script>
+	</body>
+</html>

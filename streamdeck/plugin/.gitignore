@@ -1,0 +1,4 @@
+node_modules/
+com.dlac101.skipanel.sdPlugin/bin/
+com.dlac101.skipanel.sdPlugin/logs/
+*.streamDeckPlugin

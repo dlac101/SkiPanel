@@ -1,0 +1,31 @@
+body {
+	margin: 0;
+	padding: 8px 10px;
+	background: #2d2d2d;
+	color: #d8d8d8;
+	font: 12px "Segoe UI", Arial, sans-serif;
+}
+label {
+	display: block;
+	margin: 8px 0 3px;
+	color: #9a9a9a;
+}
+input,
+select {
+	box-sizing: border-box;
+	width: 100%;
+	padding: 4px 6px;
+	border: 1px solid #4a4a4a;
+	border-radius: 3px;
+	background: #3d3d3d;
+	color: #e8e8e8;
+	font: inherit;
+}
+p.hint {
+	margin: 4px 0 0;
+	color: #8a8a8a;
+	line-height: 1.4;
+}
+code {
+	color: #c8c8c8;
+}

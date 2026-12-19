@@ -1,0 +1,62 @@
+import { expect, test } from "bun:test";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { compact, title } from "./format.js";
+import { type GameState, SkiPanelLink, watch } from "./link.js";
+
+const base = (extra: Partial<GameState> = {}): GameState => ({
+	v: 1, time: Math.floor(Date.now() / 1000), started: 0, lastId: 0, loaded: true, results: {}, ...extra,
+});
+
+test("watch expressions", () => {
+	const s = base({ weather: { type: 2, name: "Snowing", tempC: -12, tempF: 10.4, nextChange: 2, heldF: 10.000001 }, staff: { tireless: true, noBreakdowns: false, xpFactor: 10 } });
+	expect(watch(s, "weather.heldF=10")).toBe(true);
+	expect(watch(s, "weather.heldF=35")).toBe(false);
+	expect(watch(s, "staff.tireless")).toBe(true);
+	expect(watch(s, "staff.noBreakdowns")).toBe(false);
+	expect(watch(s, "staff.xpFactor>1")).toBe(true);
+	expect(watch(s, "speed.heldRate")).toBe(false);
+	expect(watch(undefined, "staff.tireless")).toBe(false);
+});
+
+test("titles", () => {
+	expect(compact(1253400)).toBe("1.25M");
+	expect(compact(40000)).toBe("40K");
+	expect(compact(2000)).toBe("2,000");
+	expect(title("money", base({ money: { balance: 1253400, loans: 2, loanTotal: 40000 } }))).toBe("$1.25M\n2 loans\n$40K");
+	expect(title("money", undefined)).toBe("SkiPanel\noffline");
+	expect(title("weather", base({ weather: { type: 2, name: "Snowing", tempC: -8, tempF: 17.6, nextChange: 3.21, heldF: 17.6, auto: true } }))).toBe("Snowing\n18°F snow\nnext 3.2h");
+});
+
+test("queues commands and settles them from state.json", async () => {
+	const dir = mkdtempSync(path.join(tmpdir(), "skipanel-link-"));
+	const link = new SkiPanelLink(dir, 3000);
+	writeFileSync(path.join(dir, "state.json"), JSON.stringify(base()));
+	link.start(50);
+
+	const pending = link.send("sp money 100000");
+	const queued = readFileSync(path.join(dir, "commands.txt"), "utf8");
+	const match = queued.match(/^(\d+)\tsp money 100000\n$/);
+	expect(match).not.toBeNull();
+	const id = Number(match![1]);
+
+	// SkiPanel runs it and reports back.
+	writeFileSync(path.join(dir, "state.json"), JSON.stringify(base({ lastId: id, results: [{ id, cmd: "sp money 100000", ok: true, text: "Added $100,000." }] })));
+	const result = await pending;
+	expect(result?.ok).toBe(true);
+	expect(result?.text).toBe("Added $100,000.");
+	await Bun.sleep(100);
+	expect(readFileSync(path.join(dir, "commands.txt"), "utf8")).toBe("");
+	link.stop();
+});
+
+test("doesn't queue while SkiPanel is offline", async () => {
+	const dir = mkdtempSync(path.join(tmpdir(), "skipanel-link-"));
+	const link = new SkiPanelLink(dir);
+	writeFileSync(path.join(dir, "state.json"), JSON.stringify(base({ time: 1000 })));
+	link.start(50);
+	expect(link.online).toBe(false);
+	expect(await link.send("money")).toBeUndefined();
+	link.stop();
+});

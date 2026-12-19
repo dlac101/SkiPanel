@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<link rel="stylesheet" href="pi.css" />
+		<script src="pi.js"></script>
+	</head>
+	<body>
+		<label for="show">Show</label>
+		<select id="show" data-setting="show" data-default="money">
+			<option value="money">Balance and loans</option>
+			<option value="level">Level and XP</option>
+			<option value="weather">Weather and temperature</option>
+			<option value="trails">Trails</option>
+			<option value="guests">Guests</option>
+			<option value="speed">Game speed</option>
+			<option value="staff">Staff tweaks</option>
+		</select>
+		<label for="command">Command when pressed (optional)</label>
+		<input id="command" data-setting="command" placeholder="payloans" />
+		<p class="hint">The value replaces the key's title and updates about once a second.</p>
+	</body>
+</html>

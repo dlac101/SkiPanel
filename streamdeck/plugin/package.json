@@ -1,0 +1,22 @@
+{
+  "name": "skipanel-streamdeck",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun build src/plugin.ts --target=node --format=esm --outfile=com.dlac101.skipanel.sdPlugin/bin/plugin.js && bun -e \"require('fs').writeFileSync('com.dlac101.skipanel.sdPlugin/bin/package.json', '{ \\\"type\\\": \\\"module\\\" }\\n')\"",
+    "check": "tsc --noEmit",
+    "validate": "streamdeck validate com.dlac101.skipanel.sdPlugin",
+    "link": "streamdeck link com.dlac101.skipanel.sdPlugin",
+    "restart": "streamdeck restart com.dlac101.skipanel",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@elgato/streamdeck": "3.0.8"
+  },
+  "devDependencies": {
+    "@elgato/cli": "1.10.7",
+    "@types/bun": "latest",
+    "@types/node": "~24.1.0",
+    "typescript": "^5.9.3"
+  }
+}

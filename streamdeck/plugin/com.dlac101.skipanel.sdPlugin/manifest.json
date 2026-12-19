@@ -1,0 +1,83 @@
+{
+	"$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+	"Name": "SkiPanel",
+	"Version": "0.1.0.0",
+	"Author": "dlac101",
+	"Description": "Runs SkiPanel commands in Ski-E-O! Ski Resort Tycoon and shows live resort values on the keys. Needs the SkiPanel UE4SS mod.",
+	"Category": "SkiPanel",
+	"CategoryIcon": "imgs/category",
+	"Icon": "imgs/plugin",
+	"CodePath": "bin/plugin.js",
+	"SDKVersion": 3,
+	"Software": {
+		"MinimumVersion": "7.1"
+	},
+	"OS": [
+		{
+			"Platform": "windows",
+			"MinimumVersion": "10"
+		}
+	],
+	"Nodejs": {
+		"Version": "24",
+		"Debug": "disabled"
+	},
+	"UUID": "com.dlac101.skipanel",
+	"Actions": [
+		{
+			"Name": "SkiPanel command",
+			"UUID": "com.dlac101.skipanel.command",
+			"Icon": "imgs/command",
+			"Tooltip": "Runs one sp command, e.g. money 100000.",
+			"PropertyInspectorPath": "ui/command.html",
+			"Controllers": ["Keypad"],
+			"States": [
+				{
+					"Image": "imgs/key",
+					"TitleAlignment": "middle",
+					"FontSize": 12,
+					"TitleColor": "#ffffff"
+				}
+			]
+		},
+		{
+			"Name": "SkiPanel live value",
+			"UUID": "com.dlac101.skipanel.display",
+			"Icon": "imgs/display",
+			"Tooltip": "Shows a live value from the resort (balance, level, weather...). Can also run a command when pressed.",
+			"PropertyInspectorPath": "ui/display.html",
+			"Controllers": ["Keypad"],
+			"States": [
+				{
+					"Image": "imgs/key",
+					"TitleAlignment": "middle",
+					"FontSize": 12,
+					"TitleColor": "#ffffff"
+				}
+			]
+		},
+		{
+			"Name": "SkiPanel toggle",
+			"UUID": "com.dlac101.skipanel.toggle",
+			"Icon": "imgs/toggle",
+			"Tooltip": "Lights up while something is on in the game (a held temperature, tireless staff...). Press to turn it on or off.",
+			"PropertyInspectorPath": "ui/toggle.html",
+			"Controllers": ["Keypad"],
+			"DisableAutomaticStates": true,
+			"States": [
+				{
+					"Image": "imgs/key",
+					"TitleAlignment": "middle",
+					"FontSize": 12,
+					"TitleColor": "#ffffff"
+				},
+				{
+					"Image": "imgs/key-on",
+					"TitleAlignment": "middle",
+					"FontSize": 12,
+					"TitleColor": "#ffffff"
+				}
+			]
+		}
+	]
+}
