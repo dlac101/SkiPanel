@@ -8,7 +8,7 @@
 -- bNightSkiing stays false even on fully lit trails, so "unlit" means: no night skiing and less than 90% of the
 -- trail inside light zones (lights.lua). With daylight on, SkiPanel keeps every unlit trail's hours inside today's sunrise-sunset (rounded inward to
 -- the quarter hour) through UTrailMapSubsystem:SetTrailHours, the call the game's trail panel uses, so the hours
--- are part of the player's save. The player's own hours are remembered (lasting, per resort and trail) and come
+-- are part of the player's save. The player's own hours are remembered (lasting, per map and trail) and come
 -- back when daylight is switched off, when a trail gets night skiing, or when sunset moves past them.
 local game = require("skipanel.game")
 local saved = require("skipanel.saved")
@@ -49,11 +49,34 @@ local function ceilQ(h) return math.ceil(h / QUARTER - 1e-6) * QUARTER end
 local function differs(a, b) return math.abs(a - b) > 0.01 end
 local function hhmm(h) return string.format("%d:%02d", math.floor(h), math.floor((h % 1) * 60 + 0.5)) end
 
--- The resort's key: the trail map subsystem's full name, which includes the map.
-local function resortKey(tm) return tm:GetFullName() end
+-- The resort's key: the map's path from the trail map subsystem's full name, e.g.
+-- "/Game/Maps/Generated/Map_sugar_bowl_real.Map_sugar_bowl_real". The subsystem's own object name changes every
+-- time a save is loaded (TrailMapSubsystem_2147481519 -> _2147241161, seen 2026-12-19), so it can't be part of
+-- the key. Two saves on the same map share a key; a record whose hours don't match is dropped (player's edit).
+local function resortKey(tm)
+    local full = tm:GetFullName()
+    return full:match("^%S+%s+([^:]+):") or full
+end
+
+-- Records filed under the old key (the subsystem's full name) move to the map key.
+local function migrate(tm)
+    local key = resortKey(tm)
+    local moved = false
+    for old, entry in pairs(L.hours) do
+        local path, id = old:match("^TrailMapSubsystem ([^:]+):[^#]*#(%d+)$")
+        if path == key then
+            local new = key .. "#" .. id
+            if L.hours[new] == nil then L.hours[new] = entry end
+            L.hours[old] = nil
+            moved = true
+        end
+    end
+    if moved then saved.save() end
+end
 
 -- Number of trails in this resort whose hours SkiPanel has changed.
 local function limitedHere(tm)
+    migrate(tm)
     local prefix, n = resortKey(tm) .. "#", 0
     for key in pairs(L.hours) do
         if key:sub(1, #prefix) == prefix then n = n + 1 end
@@ -67,6 +90,7 @@ end
 local function sync()
     local tm, t = game.get("TrailMapSubsystem"), game.get("TimeSubsystem")
     if tm == nil or t == nil then return nil end
+    migrate(tm)
     local sunrise, sunset = ceilQ(t:GetSunriseHour()), floorQ(t:GetSunsetHour())
     local prefix = resortKey(tm) .. "#"
     local list = {}

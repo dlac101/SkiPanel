@@ -128,7 +128,14 @@
   25 m trail and asked for the gap to scale with trail width: `lights.edgeGap(width)` = 0.28 x width, at least 3 m
   (10 m trail 3 m, 25 m trail 7 m, 36 m Harebell Creek 10 m). Measure from the edge of the curve section the
   light stands by (CorridorWidth varies per section).
-  Still unknown: survives save + load; bulldoze/refund works (refund of a free light would pay $820).
+  **Survives save + load (user checked 2026-12-19):** after loading, the light is BP_TowerLight_C_2147239288 at
+  the same spot (-5815, 48002, 21963), yaw -130.8; 20 towers; no charge. Still unknown: bulldoze/refund (a refund
+  of the free light would pay $820).
+- Bug found by that load and fixed (not yet loaded in game): daylight records were keyed by the trail map
+  subsystem's full name, which changes on every save load (_2147481519 -> _2147241161), orphaning all 28. Now keyed
+  by the map path, old keys migrate automatically; test-daylight.ts 26 checks. The records' setClose (16.5) still
+  matched the trails, so nothing was lost. Records show the user's own close as 17:00 for Frosty Lane and Snow
+  Angel (were 17:30 / 18:00): probably edited by hand; asked the user.
 - Earlier: no reflected "place building at location" call. The build tool (UPlacementManagerComponent,
   UBuildDockComponent:OnPaletteItemSelected, APlaceableActor:FinalizePlacement) is mostly native. Next step is a
   one-light experiment on Frosty Lane, only with the user's OK ($820): spawn BP_TowerLight_C (deferred spawn),
