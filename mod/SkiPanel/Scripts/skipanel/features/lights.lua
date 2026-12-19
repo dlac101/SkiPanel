@@ -13,6 +13,17 @@ local M = {}
 
 M.KIND_LIGHT = 3
 M.LIT_ENOUGH = 0.9 -- a trail at least this lit counts as lit (daylight hours leave it alone)
+
+-- Where a placed light stands: this far outside the trail edge, scaled by the trail's width. Set by eye with the
+-- user on Frosty Lane (25 m wide): 2 m and 5 m looked too close, 7 m (0.28 x width) looked right. Never under
+-- MIN_EDGE_GAP_CM, so the Tower Light's 5 m footprint (BuildingRadius 500) stays off narrow trails.
+M.EDGE_GAP_RATIO = 0.28
+M.MIN_EDGE_GAP_CM = 300
+
+-- Gap in cm between the trail edge and a light's centre, for a corridor `widthCm` wide.
+function M.edgeGap(widthCm)
+    return math.max(M.MIN_EDGE_GAP_CM, M.EDGE_GAP_RATIO * widthCm)
+end
 local STEP_CM = 1000
 
 -- Light zones in the resort: { { x, y, r }, ... }.

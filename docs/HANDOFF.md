@@ -124,8 +124,10 @@
   Distance: the user's own towers sit mostly 2-4 m outside the trail edge (one on the edge, one inside Lucky
   Refuge). The test light at 10 m looked too far to the user; moved 8 m along its aim to 2.0 m (-6142, 47623,
   21936; slope 3.0°). At 2 m the user found it too close (and thinks their own may be too), so it went to
-  5.0 m (-5946, 47851, 21952), then on request to 7.0 m (-5815, 48002, 21963; slope 3.2°). **Use 7 m outside the
-  edge for placement** unless the user settles on another gap.
+  5.0 m (-5946, 47851, 21952), then on request to 7.0 m (-5815, 48002, 21963; slope 3.2°). The user settled on 7 m for this
+  25 m trail and asked for the gap to scale with trail width: `lights.edgeGap(width)` = 0.28 x width, at least 3 m
+  (10 m trail 3 m, 25 m trail 7 m, 36 m Harebell Creek 10 m). Measure from the edge of the curve section the
+  light stands by (CorridorWidth varies per section).
   Still unknown: survives save + load; bulldoze/refund works (refund of a free light would pay $820).
 - Earlier: no reflected "place building at location" call. The build tool (UPlacementManagerComponent,
   UBuildDockComponent:OnPaletteItemSelected, APlaceableActor:FinalizePlacement) is mostly native. Next step is a
