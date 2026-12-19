@@ -206,5 +206,10 @@
   14 lights exactly 7.0 m out, aim within 3°. Light 2 (-1656, 104344) is 7 m outside its own stretch but 5.2 m
   from another part of the bend (aim 23° off that part): plan now keeps sites >= NEAR_GAP 0.9 x gap from every
   stretch (hairpin test: 4.0 m without, 7.0 m with). That light was left as placed.
-- User: all lights are partly hidden by trees. Next: find how the game stores/clears trees (read only), propose
-  clearing a wedge between each light and the trail; ask before removing any.
+- User: all lights are partly hidden by trees. Trees live in `UObstacleDataManager` (FindFirstOf
+  "ObstacleDataManager"): Obstacles (FObstacleData Location, Type 0 = Tree, ClearingCost), ClearedZones.
+  Calls: GetObstaclesInRadius(center, r) -> Lua table whose items need :get(); DoesSegmentIntersectTrees(a, b,
+  clearance); EstimateClearingCostInRadius(center, r); ClearObstaclesAlongLine(a, b, halfWidth, bRecordExpense);
+  ClearObstaclesAlongCorridor(path, halfWidths, bRecordExpense, bClearTreeCanopies); ClearObstaclesInBox(...).
+  Read only so far: all 15 new lights' line to the trail is blocked; 34 trees in strips from 3 m behind each light
+  to 10 m in front, 12 m wide; clearing estimate $580. Clearing not tried; asked the user.
