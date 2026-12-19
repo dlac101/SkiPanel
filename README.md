@@ -17,7 +17,10 @@ See [docs/PLAN.md](docs/PLAN.md) for features, phases and decisions.
 ## Install (development)
 1. Install UE4SS v4.0.0+ into `SkiResortSimulator\Binaries\Win64` (next to `skieogame.exe`).
 2. Run `tools\dev-link.ps1` once. It makes `ue4ss\Mods\SkiPanel` point at this repo's `mod\SkiPanel`.
-3. Start the game and load a resort. **F8** toggles the panel (`panel_key` in `Scripts/skipanel/config.lua`).
+3. Start the game and load a resort. **Insert** toggles the panel (`panel_key` / `panel_modifiers` in
+   `Scripts/skipanel/config.lua`). Avoid F8: it is the game's "Report a bug". **Ctrl+Home** reloads mods after an edit
+   (set `HotReloadKey = HOME` in `ue4ss\UE4SS-settings.ini`; the default Ctrl+R clashes with the game).
+   Until the panel exists, SkiPanel's output appears only in the UE4SS console window and `ue4ss\UE4SS.log`.
 
 ## Rules this code follows
 Carried over from MobsPanel (Manor Lords), where each one was learned from a crash:

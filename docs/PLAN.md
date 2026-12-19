@@ -35,7 +35,7 @@ A live, in-game panel (no restart, no save editing) for cheats and resort tools.
 2. **Features.** One Lua file per group under `Scripts/skipanel/features/`, each registering its commands with a
    shared registry so the panel and the console use the same code.
 3. **Panel.** Tabbed UMG panel built from Lua (Money, Trails, Weather, Staff, Guests, Time, Settings), mouse-friendly,
-   toggled with F8.
+   toggled with Insert (F8 is the game's "Report a bug"; UE4SS key binds don't swallow keys, so the game sees them too).
 4. **Hardening.** Game build check (the game's build is in `Modkit\ModkitRelease.txt`, e.g. CL9963), `mod.ini` for
    Z's Mod Manager, self-test command, crash-safe guards.
 
