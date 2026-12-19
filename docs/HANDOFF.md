@@ -224,3 +224,6 @@
   test-plan.ts checks the wedge (0°/90°/101° felled; 124°/180°/out of reach kept). Box clearing per tree not yet
   tried in game. The Frosty Lane trees already felled behind the lights can only be replanted. Don't run
   `clear frosty` without asking: one of the user's own towers (gap 12.3 m) is in range.
+- Selected trail (for a "Light selected trail" key): `UTrailMapSubsystem:GetCurrentTrailId()` (also
+  SetCurrentTrailId). With nothing chosen it read 81, not a registered trail (maybe the editor's next id); two
+  TrailEditWidget instances report visible. Next: read it while the user has Frosty Lane selected.
