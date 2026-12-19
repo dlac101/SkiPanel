@@ -7,8 +7,12 @@
 --   Snowing/Blizzard fall as rain when it's warm (seen at 42 F), so snow weather also holds the temperature
 --   below freezing until the snow ends.
 local game = require("skipanel.game")
+local saved = require("skipanel.saved")
 
 local M = {}
+
+-- Remembered across reloads: hold = { c = Celsius, untilHour = game hour or nil } while a temperature is held.
+local S = saved.get("weather")
 
 M.TYPES = { sunny = 0, cloudy = 1, snow = 2, snowing = 2, blizzard = 3 }
 M.NAMES = { [0] = "Sunny", [1] = "Cloudy", [2] = "Snowing", [3] = "Blizzard" }
@@ -113,6 +117,8 @@ function M.releaseTemperature()
     if holdHandle ~= nil then
         pcall(CancelDelayedAction, holdHandle)
         holdHandle, heldCelsius, holdUntil, holdAuto = nil, nil, nil, false
+        S.hold = nil
+        saved.save()
         return "Temperature released; the game's own weather takes over again."
     end
     return "No temperature was being held."
@@ -127,6 +133,8 @@ function M.setTemperature(celsius, hold, untilHour)
     if hold then
         M.releaseTemperature()
         heldCelsius, holdUntil, holdAuto = celsius, untilHour, untilHour ~= nil
+        S.hold = { c = celsius, untilHour = untilHour }
+        saved.save()
         holdHandle = LoopInGameThreadWithDelay(2000, function()
             local w = game.get("WeatherSubsystem")
             if w == nil then return end
@@ -143,6 +151,14 @@ function M.setTemperature(celsius, hold, untilHour)
     end
     return string.format("Base temperature set to %.1f C / %.1f F%s.", celsius, celsius * 9 / 5 + 32,
         hold and " and held" or " (it drifts back over time)")
+end
+
+-- After a reload: holds the remembered temperature again. Nil when none was held.
+function M.resume()
+    local hold = S.hold
+    if type(hold) ~= "table" or tonumber(hold.c) == nil then return nil end
+    M.setTemperature(hold.c, true, tonumber(hold.untilHour))
+    return string.format("temperature held at %.0f F%s", hold.c * 9 / 5 + 32, hold.untilHour and " (until the snow ends)" or "")
 end
 
 return M

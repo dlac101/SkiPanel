@@ -4,15 +4,21 @@
 --   BlowDurationGameHours 1, TargetDepthCm 30.5, StartBelowTempC -2.2, bAutomationEnabled, SetBlowing(bool),
 --   IsBlowing(), GetCurrentEfficiency01() (0 when it's too warm).
 -- Cost and snow rate are not in FSnowblowerSaveData, so "free" and "boost" last for this game session only.
+-- The originals and the settings are remembered across SkiPanel reloads (skipanel/saved.lua); resume() starts
+-- the keeper again after a reload.
 -- While either is on, snowblowers placed later get it too (checked every 5 seconds).
 -- Untested: whether SetBlowing(true) makes snow when it's too warm, and whether the sim reads cost and rate
 -- every tick (rather than caching them when a snowblower starts).
 local game = require("skipanel.game")
+local saved = require("skipanel.saved")
 
 local M = {}
 
-local original = {} -- full name -> { cost = n, rate = n }
-local free, boost = false, 1
+-- Remembered across reloads: original = full name -> { cost = n, rate = n }, free, boost.
+local S = saved.get("snow")
+S.original = S.original or {}
+local original = S.original
+local free, boost = S.free == true, tonumber(S.boost) or 1
 local keeper = nil -- loop that applies free/boost to new snowblowers
 
 local function blowers()
@@ -29,6 +35,7 @@ local function remember(b)
     if o == nil then
         o = { cost = b.OperatingCostPerMinute, rate = b.SnowDepthPerGameHour }
         original[key] = o
+        saved.save()
     end
     return o
 end
@@ -43,6 +50,8 @@ local function apply(b)
 end
 
 local function applyAll()
+    S.free, S.boost = free or nil, boost ~= 1 and boost or nil
+    saved.save()
     local list = blowers()
     for _, b in ipairs(list) do apply(b) end
     if (free or boost ~= 1) and keeper == nil then
@@ -92,6 +101,16 @@ function M.setBlowing(on)
     for _, b in ipairs(list) do if b:GetCurrentEfficiency01() > 0 then cold = cold + 1 end end
     return string.format("Started %d snowblower(s)%s.", #list,
         cold < #list and string.format("; %d can't make snow at this temperature (try sp temp 10F hold)", #list - cold) or "")
+end
+
+-- After a reload: applies remembered free/boost settings again and restarts the keeper. Nil when none.
+function M.resume()
+    if not free and boost == 1 then return nil end
+    local n = applyAll()
+    local parts = {}
+    if free then parts[#parts + 1] = "free" end
+    if boost ~= 1 then parts[#parts + 1] = string.format("%gx", boost) end
+    return string.format("snowmaking %s (%d snowblower(s))", table.concat(parts, ", "), n)
 end
 
 -- Snowmaking costs nothing.

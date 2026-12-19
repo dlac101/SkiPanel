@@ -30,6 +30,14 @@ end
 
 -- Commands (shared by hotkeys and the console: "sp help").
 local okCmd, errCmd = pcall(function()
+    -- What SkiPanel changed before a reload (skipanel/saved.lua). Opened before the features load, since each
+    -- feature takes its remembered values when it is first required.
+    local okSaved, reloaded = pcall(function()
+        if MOD_DIR == nil then error("could not work out the mod folder from " .. source) end
+        return require("skipanel.saved").open(MOD_DIR)
+    end)
+    if not okSaved then log("Remembered settings unavailable: " .. tostring(reloaded)) end
+
     local commands = require("skipanel.commands")
     local money = require("skipanel.features.money")
     local progress = require("skipanel.features.progress")
@@ -196,6 +204,21 @@ local okCmd, errCmd = pcall(function()
             }, log)
         end)
         if not okLink then log("Stream Deck link failed to start: " .. tostring(errLink)) end
+    end
+
+    -- After a reload in the same game run: put back the holds and loops SkiPanel had running. The game kept
+    -- the changed values themselves; their originals came back with the saved sections.
+    if okSaved and reloaded then
+        log("Reloaded: remembered " .. table.concat(require("skipanel.saved").names(), ", "))
+        ExecuteInGameThreadWithDelay(1000, function()
+            local restored = {}
+            for _, resume in ipairs({ weather.resume, money.resume, snow.resume }) do
+                local ok, msg = pcall(resume)
+                if not ok then log("Restore failed: " .. tostring(msg))
+                elseif msg then restored[#restored + 1] = msg end
+            end
+            if #restored > 0 then log("Restored after reload: " .. table.concat(restored, "; ")) end
+        end)
     end
 end)
 if not okCmd then log("Commands failed to start: " .. tostring(errCmd)) end

@@ -137,8 +137,10 @@ Everything below was read live unless marked _untested_. "Verified" means the ch
 
 ### UE4SS tips
 - `RestartCurrentMod()` (UE4SS 4) restarts the calling mod from Lua; `tools\reload-skipanel.ps1` uses it through the
-  dev bridge, so no Ctrl+Home is needed after an edit. A restart drops everything SkiPanel holds
-  (temperature, speed), since the Lua state is rebuilt.
+  dev bridge, so no Ctrl+Home is needed after an edit. A restart rebuilds the Lua state and stops the mod's
+  delayed-action loops; values written into game objects stay. SkiPanel's `skipanel/saved.lua` therefore keeps
+  originals and holds in `<mod>/saved.lua`, tagged with `FindFirstOf("GameEngine"):GetAddress()` as a run id
+  (stable within a game process, new on each start).
 - Keys sent by the Stream Deck's Hotkey action (SendInput) are seen by `RegisterKeyBind`, including F13–F24.
 
 ### Stream Deck plugin tips (Stream Deck 8.0, SDK `@elgato/streamdeck` 3.0.8, 2026-12-19)

@@ -15,3 +15,7 @@ mod/SkiPanel/bridge/
 .idea/
 Thumbs.db
 desktop.ini
+
+# SkiPanel settings remembered across reloads (written by the game)
+mod/SkiPanel/saved.lua
+mod/SkiPanel/saved.lua.tmp

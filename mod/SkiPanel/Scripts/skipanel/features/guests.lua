@@ -2,8 +2,12 @@
 -- Read live on CL9963 (2026-12-19): GetGuestCount, GuestCap, MaxGuests. Writing Happiness/Budget is untested:
 -- the guest sim runs on a worker thread and may overwrite values on its next step.
 local game = require("skipanel.game")
+local saved = require("skipanel.saved")
 
 local M = {}
+
+-- Remembered across reloads: cap = GuestCap before SkiPanel raised it. (The CVars themselves survive a reload.)
+local S = saved.get("guests")
 
 function M.status()
     local g = game.require("GuestSimulationSubsystem")
@@ -49,7 +53,6 @@ end
 -- Setting them is untested. CVars aren't saved; they reset when the game restarts.
 local CVAR_POWDER = "SkiResortSimulator.Guests.PowderDayStrengthOverride"
 local CVAR_TARGET = "SkiResortSimulator.Guests.TargetOverride"
-local originalCap = nil -- GuestCap before SkiPanel raised it for a bigger target
 
 -- Powder day: strength 0-1 (default 1, a full rush); "off" hands it back to the game.
 function M.powderDay(strength)
@@ -70,7 +73,7 @@ function M.target(count)
     local g = game.require("GuestSimulationSubsystem")
     if count == "off" then
         game.setCVar(CVAR_TARGET, -1)
-        if originalCap ~= nil then g.GuestCap = originalCap; originalCap = nil end
+        if S.cap ~= nil then g.GuestCap = S.cap; S.cap = nil; saved.save() end
         return "Guest numbers back to normal."
     end
     count = count and math.floor(tonumber(count) or -1)
@@ -78,9 +81,9 @@ function M.target(count)
     if count < 1 or count > g.MaxGuests then error("count must be between 1 and " .. g.MaxGuests .. " (or off)") end
     local raised = ""
     if count > g.GuestCap then
-        if originalCap == nil then originalCap = g.GuestCap end
+        if S.cap == nil then S.cap = g.GuestCap; saved.save() end
         g.GuestCap = count
-        raised = string.format(" Guest cap raised from %d.", originalCap)
+        raised = string.format(" Guest cap raised from %d.", S.cap)
     end
     game.setCVar(CVAR_TARGET, count)
     return string.format("Aiming for %d guests at once (now %d).%s", count, g:GetGuestCount(), raised)

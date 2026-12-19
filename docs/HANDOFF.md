@@ -1,4 +1,4 @@
-# Handoff (2026-12-19: plugin tested live; two feature batches built and loaded, mostly untested in game)
+# Handoff (2026-12-19: plugin tested live; two feature batches loaded; reload memory built, not loaded)
 
 ## Where things stand
 - SkiPanel is a UE4SS 4 Lua mod (`mod/SkiPanel`, junctioned into the game's `ue4ss\Mods`). All game features live in
@@ -63,10 +63,17 @@
 - Checked offline: Lua parses; a wasm Lua test (20 checks) covers launch by name/number, reuse, no relaunch while
   running, extend, ticket max/neutral/night and the late reply, powder on/off, more guests with cap raise and
   restore, and state surviving a CVar read failure. `bun test`, tsc ok.
-- **Reload hazard:** SkiPanel keeps the game's original values (staff settings, snowblower cost/rate) only in Lua
-  memory, so a reload with those tweaks on loses them: "off" then can't restore, and Snow x10 pressed again would
-  stack to 100x. Before a reload, switch tweaks off through SkiPanel, reload, switch them back on (done this way
-  on 2026-12-19). Fix to build: persist the originals to a file in the link folder.
+- **Reload hazard, fixed in code (built 2026-12-19, offline-tested, NOT yet loaded in game):** SkiPanel used to
+  keep the game's original values (staff settings, snowblower cost/rate, guest cap) only in Lua memory, so a
+  reload with tweaks on lost them ("off" couldn't restore; Snow x10 pressed again stacked to 100x). Now
+  `Scripts/skipanel/saved.lua` writes them, plus the temperature hold, money freeze and snow free/boost, to
+  `mod/SkiPanel/saved.lua` (gitignored) after every change, tagged with the run id (the GameEngine object's
+  address, new each game start; read live: an integer like 138479948070912). On a reload in the same run, main.lua
+  reopens it before the features load and, 1 s later, restarts the hold, freeze and snow keeper ("Reloaded:
+  remembered ..." and "Restored after reload: ..." in UE4SS.log). A new game run ignores the old file. Speed holds
+  are deliberately not restored (never change speed unasked). Offline: test-saved.ts, 23 checks.
+  **The first reload that loads this code is still unsafe** (the running code has no file yet): switch tweaks
+  off, reload, switch them on once more. After that, reloads should keep everything: verify with the user.
 - Still to test with the user: does ExecuteConsoleCommand set the CVars, does a
   forced target bring more guests (and is GuestCap raise needed or kept), does a campaign launch and a reused one
   work, does extend change GetCampaignRemainingHours, does BP_RequestTicketPrice change the price.
@@ -81,6 +88,7 @@
 
 ## Working rules (from the user)
 - Never change game speed without asking. Ask before live tests that noticeably change the resort.
-- `tools\reload-skipanel.ps1` restarts SkiPanel in game but drops any held temperature or speed: tell the user.
+- `tools\reload-skipanel.ps1` restarts SkiPanel in game. Once saved.lua is loaded it keeps tweaks, the temperature
+  hold and the money freeze, but always drops a held speed: tell the user.
 - No Claude attribution in commits. Use `bun`/`bunx`, never npm/npx; run the Elgato CLI as `bun run streamdeck`
   inside `streamdeck\plugin` (`bunx streamdeck` elsewhere fetches an unrelated npm package).

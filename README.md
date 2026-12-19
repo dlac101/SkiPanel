@@ -16,7 +16,7 @@ See [docs/PLAN.md](docs/PLAN.md) for features, phases and decisions.
 | `docs/NOTES.md` | What we learn about the game's classes, properties and functions |
 | `tools/dev-link.ps1` | Links `mod/SkiPanel` into the game's `ue4ss\Mods` folder for development |
 | `tools/run-in-game.ps1` | Runs Lua in the running game through the dev bridge |
-| `tools/reload-skipanel.ps1` | Restarts only SkiPanel in the running game (dev bridge) |
+| `tools/reload-skipanel.ps1` | Restarts only SkiPanel in the running game (dev bridge). Tweaks, the temperature hold and money freeze carry over (kept in `mod/SkiPanel/saved.lua`); a held speed does not |
 | `streamdeck/icons/` | Row background colours for the Stream Deck buttons (`*-on.svg`: a toggle that is on) |
 | `streamdeck/plugin/` | The SkiPanel Stream Deck plugin (TypeScript, `@elgato/streamdeck`, built with Bun) |
 

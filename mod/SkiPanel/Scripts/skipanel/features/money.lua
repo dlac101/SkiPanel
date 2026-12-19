@@ -3,8 +3,12 @@
 --   BP_RequestRepayLoan(index) is queued and applied on a later sim step (about a second),
 --   and costs the loan's remaining balance.
 local game = require("skipanel.game")
+local saved = require("skipanel.saved")
 
 local M = {}
+
+-- Remembered across reloads: frozen = true while money is frozen (resume() freezes again from the balance).
+local S = saved.get("money")
 
 local function readLoans(econ)
     local loans = {}
@@ -70,6 +74,8 @@ function M.freeze(on)
         if freezeHandle == nil then return "Money wasn't frozen." end
         pcall(CancelDelayedAction, freezeHandle)
         freezeHandle, floor = nil, nil
+        S.frozen = nil
+        saved.save()
         return "Money unfrozen: spending counts again."
     end
     if freezeHandle ~= nil then return "Money is already frozen at " .. game.formatMoney(floor) .. " or more." end
@@ -90,7 +96,16 @@ function M.freeze(on)
             floor = balance
         end
     end)
+    S.frozen = true
+    saved.save()
     return "Money frozen at " .. game.formatMoney(floor) .. ": spending is refunded, income still counts."
+end
+
+-- After a reload: freezes money again if it was frozen. Nil when it wasn't.
+function M.resume()
+    if not S.frozen then return nil end
+    M.freeze(true)
+    return "money frozen at " .. game.formatMoney(floor)
 end
 
 -- Pays off every loan for free: adds their total first, then repays them.
