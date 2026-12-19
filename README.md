@@ -48,7 +48,9 @@ Live keys say "SkiPanel offline" when the game (or SkiPanel) isn't running and "
 
 The plugin has three key types, set up in each key's settings: **SkiPanel command** (any `sp` command, e.g.
 `money 100000`), **SkiPanel live value** (pick what to show, optionally a command on press) and **SkiPanel toggle**
-(presets, or "On while" + on/off commands, e.g. `weather.heldF=10`, `temp 10F hold`, `temp off`).
+(presets, or "On while" + on/off commands, e.g. `weather.heldF=10`, `temp 10F hold`, `temp off`). Presets not on
+the profile yet: Freeze money, Free snowmaking, Snowmaking x10, Staff rest x10, Staff per building x2; live value
+"Snowmaking" shows snowblowers running.
 
 Fallback: the keyboard version of the profile is kept as **Ski-E-O (keys)** (not auto-switching). Its keys send
 Ctrl/Shift/Alt + F13–F22, which SkiPanel still binds (`hotkeys` in `config.lua`); they only work while the game has
@@ -69,14 +71,20 @@ logs: `%APPDATA%\Elgato\StreamDeck\Plugins\com.dlac101.skipanel.sdPlugin\logs`. 
 | Key / console | Does | Tested in game |
 | --- | --- | --- |
 | **Ctrl+Insert** / `sp money [amount]` | Add money (default `add_money_amount`, $100,000) | Yes |
+| `sp money set <amount>` | Set the balance exactly (lowering books an "Other" expense) | No |
+| `sp money freeze [on\|off]` | Spending is refunded every second, so the balance never goes down; income still counts | No |
 | **Shift+Insert** / `sp payloans` | Pay off every loan; SkiPanel adds the money first, so it's free | Calls yes, command no |
 | `sp xp <n>` / `sp levelup` / `sp almostlevel` | Reputation XP, next level, or 1 XP short of it | Calls yes, command no |
 | `sp weather <sunny\|cloudy\|snow\|blizzard> [hours]`, `sp blizzard [hours]` | Change the weather now, for N game hours (default 6). Snow and blizzard also hold 18 °F or colder until they end, so they don't fall as rain | Calls yes, command no |
-| `sp temp <20F\|-5C> [hold]`, `sp temp off` | Set the temperature, optionally holding it | Write yes, hold no |
+| `sp temp <20F\|-5C> [hold]`, `sp temp off` | Set the temperature, optionally holding it | Yes |
 | `sp trails <open\|close\|groom\|ungroom>` | All trails at once (bowls can't be groomed) | Open/close/flag yes |
+| `sp snow`, `sp snow start\|stop` | Snowblower status; start or stop every snowblower now (they need cold weather) | No |
+| `sp snow free [on\|off]`, `sp snow boost <x>\|off` | Session-only: snowmaking costs nothing; snowblowers make x times the snow (default 10) | No |
 | `sp staff tireless\|nobreakdowns [on\|off]`, `sp staff xp <x>`, `sp staff wages <x>` | Session-only staff tuning | No |
+| `sp staff rest <x>\|off`, `sp staff perbuilding <x>\|off` | Session-only: stamina recovers x times faster (default 10); x times the staff per building (default 2) | No |
 | `sp speed <rate> [hold]`, `sp speed off` | Game speed beyond the normal presets | Rate yes, hold no |
 | `sp guests`, `sp guests cheer [happiness 0-1] [budget]` | Guest stats, cheer everyone up | Read only |
+| `sp guests rich [x]` | Every guest on the mountain gets at least x times their starting budget (default 3) | No |
 | `sp status` | Everything at a glance | Yes |
 | `sp help` | List commands | Yes |
 

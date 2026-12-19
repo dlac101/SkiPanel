@@ -34,7 +34,7 @@ Everything below was read live unless marked _untested_. "Verified" means the ch
   the loan disappears about a second later and its remaining balance is charged. Repaying from the last index down
   keeps the other indices valid.
 - Change (_untested_): `BP_RequestTakeLoan(Tier)`, `RequestExpense(Amount, Category)`,
-  `RequestRefundExpense(Amount, Category)`.
+  `RequestRefundExpense(Amount, Category)`. `EExpenseCategory`: Construction=0 … Other=7 … EquipmentFuel=15.
 - `ELoanTier`: Small=0, Medium=1, Large=2.
 
 ### XP / reputation — `UReputationSubsystem`
@@ -72,6 +72,12 @@ Everything below was read live unless marked _untested_. "Verified" means the ch
 
 ### Snow — `USnowSimulationSubsystem`
 - No reflected function to add snow. Snow comes from the weather sim, so snowfall = forcing Snowing/Blizzard.
+- Snowblowers, `ASnowblowerActor` (read live 2026-12-19, one in the test resort): OperatingCostPerMinute 10,
+  SnowDepthPerGameHour 1.6 (cm), BlowDurationGameHours 1, TargetDepthCm 30.5, StartBelowTempC -2.2,
+  bAutomationEnabled; `SetBlowing(bool)`, `IsBlowing()`, `GetCurrentEfficiency01()` (0 in summer).
+  `FSnowblowerSaveData` keeps only target depth, start temperature and automation, so cost and rate edits are
+  session-only. `FSnowblowerStartResult` (Started, Skipped, WarmestSkippedTempC) belongs to a non-reflected
+  "start all" function.
 - CVar `SkiResortSimulator.Guests.PowderDayStrengthOverride` (0–1) forces today's powder-day rush.
 
 ### Staff — `UStaffSubsystem`
@@ -85,6 +91,9 @@ Everything below was read live unless marked _untested_. "Verified" means the ch
   wages Ski Patrol 200, Liftie 120, Groomer 180, Maintenance 175. Edits are session-only (not saved); whether the
   sim caches values is _untested_.
 - `EStaffRole`: SkiPatrol=0, Liftie=1, Groomer=2, Maintenance=3.
+- More settings read live (2026-12-19): StaminaRecoveryPerBreakHour 30, IdleStaminaRecoveryPerHour 10,
+  LowStaminaThreshold 1, BreakEndStaminaThreshold 100, PromotionWagePercent 0.15; `RoleConfigs[i].MaxPerBuilding`
+  Ski Patrol 5, Liftie 4, Groomer 5, Maintenance 5 (`GetMaxStaffPerBuilding(Role)` agrees).
 
 ### Guests — `UGuestSimulationSubsystem`
 - Happiness is 0–1 (average 0.77 live); `Budget` in dollars (average about $742).

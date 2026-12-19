@@ -1,4 +1,4 @@
-# Handoff (2026-12-19: Stream Deck plugin built and tested live)
+# Handoff (2026-12-19: Stream Deck plugin tested live; money, snow, staff and guest features built)
 
 ## Where things stand
 - SkiPanel is a UE4SS 4 Lua mod (`mod/SkiPanel`, junctioned into the game's `ue4ss\Mods`). All game features live in
@@ -34,6 +34,18 @@
 - With the game minimised (Win+D from full screen): a queued command was answered in about 250 ms.
 - The Hold 10°F toggle lit up while held and went dark on release; the user saw no stutter.
 - Details and quirks: NOTES "Stream Deck link, live test".
+
+## New features (2026-12-19, built offline, not yet loaded in game)
+- `sp money set <n>`, `sp money freeze [on|off]` (money.lua); `sp snow [start|stop] | free | boost` (new
+  snow.lua, live group `snow`); `sp staff rest <x>|off`, `sp staff perbuilding <x>|off`; `sp guests rich [x]`.
+- Plugin: live value "Snowmaking"; toggle presets Freeze money, Free snowmaking, Snowmaking x10, Staff rest x10,
+  Staff per building x2. Installed, but **not placed on the profile yet**: free slots are row 3 col 7 and row 4
+  cols 4–7; ask the user where they go (the rows are colour-coded by group).
+- Checked offline: all Lua parses; a wasm Lua test with stubbed objects covers set/freeze (refund, rising floor,
+  unfreeze), snow start/free/boost/restore and new snowblowers, rest, per building, rich guests. `bun test`, tsc ok.
+- In game they need a SkiPanel reload first (drops held temperature/speed; tell the user). Then test with the user:
+  freeze (does each top-up pop a notification?), set money down (RequestExpense is untested), snow start in winter,
+  per building (does a save/restart unassign the extra staff?), rich guests (the guest sim may overwrite Budget).
 
 ## Not verified yet
 1. `link.lua` now strips a UTF-8 BOM from `commands.txt`; it takes effect at the next SkiPanel reload.

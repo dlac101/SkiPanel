@@ -38,6 +38,13 @@ Live cheats and resort tools (no restart, no save editing), driven from a Stream
 | Guests | Max happiness, budget multiplier |
 | Time | Extra speeds, skip a day, skip to winter |
 
+Status (2026-12-19): everything above is built except:
+- **Dropped:** skip a day (the game's fast-forward does it), skip to winter (the game has it).
+- **Instead:** "top up snow depth" became snowmaking controls (snow depth is GPU textures; snowblowers can be
+  started, made free and boosted); "refill stamina" became faster recovery (the roster isn't safely readable).
+- **Not yet:** promotions (needs `GetRoster`, a UFunction array: test carefully with the user present), editing
+  the forecast beyond the current "weather now for N hours".
+
 ## Phases
 0. **Setup and discovery.** Install UE4SS, dump the game's classes (CXX header dump, Lua types), and use the live
    object viewer to find where money, loans, XP, weather, grooming, staff and guests live. Record findings in
