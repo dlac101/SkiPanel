@@ -24,6 +24,15 @@ function M.status()
         game.formatMoney(econ:GetBalance()), #loans, game.formatMoney(total))
 end
 
+-- Live values for the Stream Deck link.
+function M.state()
+    local econ = game.require("EconomySubsystem")
+    local loans = readLoans(econ)
+    local total = 0
+    for _, loan in ipairs(loans) do total = total + loan.remaining end
+    return { balance = econ:GetBalance(), loans = #loans, loanTotal = total }
+end
+
 function M.addMoney(amount)
     amount = math.floor(tonumber(amount) or 0)
     if amount <= 0 then error("amount must be a positive number") end

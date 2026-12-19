@@ -137,6 +137,26 @@ local okCmd, errCmd = pcall(function()
         if not okBind then log("Hotkey for sp " .. tostring(spec.cmd) .. " skipped: " .. tostring(errBind)) end
     end
     log("Loaded. " .. bound .. " hotkeys. Console: sp help")
+
+    -- Stream Deck plugin link: live values out, queued sp commands in (see skipanel/link.lua).
+    if cfg.stream_deck_link ~= false then
+        local okLink, errLink = pcall(function()
+            require("skipanel.link").start({
+                money = money.state,
+                progress = progress.state,
+                weather = weather.state,
+                trails = trails.state,
+                staff = staff.state,
+                speed = time.state,
+                guests = guests.state,
+            }, {
+                dir = cfg.stream_deck_link_dir,
+                interval_ms = cfg.stream_deck_link_interval_ms,
+                state_every_ms = cfg.stream_deck_link_state_ms,
+            }, log)
+        end)
+        if not okLink then log("Stream Deck link failed to start: " .. tostring(errLink)) end
+    end
 end)
 if not okCmd then log("Commands failed to start: " .. tostring(errCmd)) end
 

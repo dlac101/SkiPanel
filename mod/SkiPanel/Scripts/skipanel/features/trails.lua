@@ -36,6 +36,16 @@ function M.status()
     return string.format("%d trails: %d open, %d closed, %d marked groomed", total, open, closed, groomed)
 end
 
+-- Live values for the Stream Deck link.
+function M.state()
+    local s = { open = 0, closed = 0, groomed = 0 }
+    s.total = eachTrail(function(_, t)
+        if t.disabled then s.closed = s.closed + 1 else s.open = s.open + 1 end
+        if t.groomed then s.groomed = s.groomed + 1 end
+    end)
+    return s
+end
+
 function M.setAllOpen(open)
     local changed = 0
     eachTrail(function(tm, t)

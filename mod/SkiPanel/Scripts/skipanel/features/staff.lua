@@ -81,6 +81,20 @@ function M.wageMultiplier(factor)
     return "Base wages for new hires: " .. table.concat(parts, ", ")
 end
 
+-- Live values for the Stream Deck link: which SkiPanel staff tweaks are on.
+function M.state()
+    local s = settings()
+    local factor = 1
+    if originals.XPPerWorkingHour ~= nil and originals.XPPerWorkingHour > 0 then
+        factor = s.XPPerWorkingHour / originals.XPPerWorkingHour
+    end
+    return {
+        tireless = s.BaseStaminaDecayPerHour == 0,
+        noBreakdowns = s.GroomerBreakdownBaseChance == 0 and s.GroomerBreakdownSnowingBonus == 0,
+        xpFactor = factor,
+    }
+end
+
 function M.status()
     local s = settings()
     local wages = {}

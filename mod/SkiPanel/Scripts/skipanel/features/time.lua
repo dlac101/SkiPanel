@@ -18,6 +18,12 @@ function M.status()
     return state .. ", SkiPanel isn't changing the speed"
 end
 
+-- Live values for the Stream Deck link. heldRate is set while SkiPanel holds a speed.
+function M.state()
+    local t = game.require("TimeSubsystem")
+    return { paused = t:IsTimePaused(), heldRate = holdHandle ~= nil and heldRate or nil }
+end
+
 function M.release()
     if holdHandle == nil then return "SkiPanel isn't holding a speed." end
     pcall(CancelDelayedAction, holdHandle)

@@ -18,6 +18,24 @@ function M.status()
     return string.format("%d guests, average happiness %.2f, average budget $%d", total, sum / total, math.floor(budget / total))
 end
 
+-- Live values for the Stream Deck link. The average happiness walks every guest, so it is only
+-- recomputed every `happinessEvery` seconds.
+local lastHappiness, lastHappinessAt = nil, -math.huge
+function M.state(happinessEvery)
+    local g = game.require("GuestSimulationSubsystem")
+    local now = os.time()
+    if now - lastHappinessAt >= (happinessEvery or 10) then
+        local total, sum = 0, 0
+        g.Guests:ForEach(function(_, e)
+            total = total + 1
+            sum = sum + e:get().Happiness
+        end)
+        lastHappiness = total > 0 and sum / total or nil
+        lastHappinessAt = now
+    end
+    return { count = g:GetGuestCount(), happiness = lastHappiness }
+end
+
 -- Sets every current guest's happiness (and optionally adds budget). Untested; see the note above.
 function M.cheerUp(happiness, extraBudget)
     happiness = tonumber(happiness) or 1.0

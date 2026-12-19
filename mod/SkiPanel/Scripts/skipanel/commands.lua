@@ -1,4 +1,4 @@
--- Command registry shared by hotkeys, the Unreal console and (later) the panel.
+-- Command registry shared by hotkeys, the Unreal console and the Stream Deck link.
 -- Console: "sp <command> [args]" or "skipanel <command> [args]", e.g. "sp money 100000".
 local M = {}
 
@@ -12,20 +12,25 @@ function M.add(name, help, run)
     commands[name] = { help = help, run = run }
 end
 
+-- Runs a command and returns true when it ran without an error.
 function M.run(name, args, reply)
     reply = reply or log
     local cmd = commands[name]
     if cmd == nil then
         reply("Unknown command '" .. tostring(name) .. "'. Try: sp help")
-        return
+        return false
     end
     local ok, result = pcall(cmd.run, args or {}, reply)
     if not ok then
         reply(name .. " failed: " .. tostring(result))
+        return false
     elseif result ~= nil then
         reply(result)
     end
+    return true
 end
+
+function M.exists(name) return commands[name] ~= nil end
 
 function M.helpText()
     local lines = { "SkiPanel commands:" }

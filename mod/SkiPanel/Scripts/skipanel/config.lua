@@ -1,8 +1,17 @@
 -- SkiPanel settings. Edit, then press Ctrl+Home in game to reload mods.
 return {
+    -- Stream Deck plugin link (streamdeck/plugin): SkiPanel writes live values to state.json and runs the sp
+    -- commands the plugin queues in commands.txt. Only sp commands, never Lua, so it is safe to leave on.
+    -- The folder defaults to %LOCALAPPDATA%\SkiPanel\link (the plugin creates it); set a path to change it.
+    stream_deck_link = true,
+    stream_deck_link_dir = nil,
+    stream_deck_link_interval_ms = 200, -- how often queued commands are picked up
+    stream_deck_link_state_ms = 1000, -- how often live values are written
+
     -- Key bindings. Each entry runs "sp <cmd> <args...>", the same as typing it in the console (~).
     -- key: a UE4SS Key name; modifiers: any of "CONTROL", "SHIFT", "ALT".
-    -- The Stream Deck "Ski-E-O" profile sends these keys. F13-F24 don't exist on normal keyboards and the game
+    -- Fallback for the Stream Deck plugin: the keyboard-only Hotkey version of the "Ski-E-O" profile sent these
+    -- keys, and they still work while the game has focus. F13-F24 don't exist on normal keyboards and the game
     -- doesn't use them; every bind has a modifier so a plain F-key never triggers two commands.
     hotkeys = {
         -- Keyboard shortcuts

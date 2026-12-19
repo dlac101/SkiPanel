@@ -21,6 +21,18 @@ function M.status()
         rep:GetCurrentXP(), rep:GetXPForNextLevel())
 end
 
+-- Live values for the Stream Deck link.
+function M.state()
+    local rep = game.require("ReputationSubsystem")
+    return {
+        level = rep:GetCurrentLevel(),
+        name = levelName(rep),
+        xp = rep:GetCurrentXP(),
+        next = rep:GetXPForNextLevel(),
+        max = rep:IsAtMaxReachableLevel(),
+    }
+end
+
 function M.addXP(amount)
     amount = math.floor(tonumber(amount) or 0)
     if amount <= 0 then error("amount must be a positive number") end

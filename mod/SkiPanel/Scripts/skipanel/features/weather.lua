@@ -34,6 +34,22 @@ function M.status()
         w:GetHoursUntilNextWeatherChange(), M.holdingTemperature() and " (temperature held)" or "")
 end
 
+-- Live values for the Stream Deck link. heldF is set while SkiPanel holds a temperature; auto marks the
+-- automatic hold that keeps forced snow cold.
+function M.state()
+    local w = game.require("WeatherSubsystem")
+    local c = w:GetBaseTemperature()
+    return {
+        type = w:GetWeatherType(),
+        name = M.NAMES[w:GetWeatherType()] or tostring(w:GetWeatherType()),
+        tempC = c,
+        tempF = c * 9 / 5 + 32,
+        nextChange = w:GetHoursUntilNextWeatherChange(),
+        heldF = holdHandle ~= nil and (heldCelsius * 9 / 5 + 32) or nil,
+        auto = holdHandle ~= nil and holdAuto or nil,
+    }
+end
+
 -- Sets the weather to `weatherType` now and keeps it for `hours` game hours by rewriting the forecast.
 -- After that the normal forecast resumes.
 function M.setWeather(weatherType, hours)
