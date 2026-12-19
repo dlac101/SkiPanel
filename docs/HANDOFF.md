@@ -35,7 +35,7 @@
 - The Hold 10°F toggle lit up while held and went dark on release; the user saw no stutter.
 - Details and quirks: NOTES "Stream Deck link, live test".
 
-## New features (2026-12-19, built offline, not yet loaded in game)
+## New features (2026-12-19, loaded in game; only `sp snow` status and the new live groups checked so far)
 - `sp money set <n>`, `sp money freeze [on|off]` (money.lua); `sp snow [start|stop] | free | boost` (new
   snow.lua, live group `snow`); `sp staff rest <x>|off`, `sp staff perbuilding <x>|off`; `sp guests rich [x]`.
 - Plugin: live value "Snowmaking"; toggle presets Freeze money, Free snowmaking, Snowmaking x10, Staff rest x10,
@@ -44,15 +44,15 @@
   The XL is now full; per building and the snowmaking live value aren't placed.
 - Checked offline: all Lua parses; a wasm Lua test with stubbed objects covers set/freeze (refund, rising floor,
   unfreeze), snow start/free/boost/restore and new snowblowers, rest, per building, rich guests. `bun test`, tsc ok.
-- In game they need a SkiPanel reload first (drops held temperature/speed; tell the user). Then test with the user:
+- Reloaded in game (clean log, "1 snowblower(s), 0 making snow", `snow`/`money.frozen`/`staff.restFactor` in
+  state.json; the BOM fix is live too). Still to test with the user:
   freeze (does each top-up pop a notification?), set money down (RequestExpense is untested), snow start in winter,
   per building (does a save/restart unassign the extra staff?), rich guests (the guest sim may overwrite Budget).
 
 ## Not verified yet
-1. `link.lua` now strips a UTF-8 BOM from `commands.txt`; it takes effect at the next SkiPanel reload.
-2. Pay loans, weather, speed and the other toggles through the plugin (same commands as the hotkeys, which were
+1. Pay loans, weather, speed and the other toggles through the plugin (same commands as the hotkeys, which were
    tested). Ask before weather or speed presses; never change speed without asking.
-3. Still open from before: staff buttons (winter retest: read
+2. Still open from before: staff buttons (winter retest: read
    `StaffManagementMenuWidget.RosterRows[i].StaminaMeter.Percent` with the Staff menu open, over 3+ game hours at
    about 100 real seconds per game hour; normal decay is 3.33 per hour), Hold 35°F, Cheer guests,
    Speed 20x hold, whether "Mark groomed" grooms the snow.
