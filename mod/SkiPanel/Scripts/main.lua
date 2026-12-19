@@ -166,11 +166,11 @@ local okCmd, errCmd = pcall(function()
     end)
 
     -- Guests
-    commands.add("guests", "sp guests | cheer [happiness] [budget] | rich [factor=3] | more [count]|off", function(args)
+    commands.add("guests", "sp guests | cheer [happiness] [budget] | rich [factor=3] | more [factor=2]|off", function(args)
         local action = (args[1] or ""):lower()
         if action == "cheer" then return guests.cheerUp(args[2], args[3]) end
         if action == "rich" then return guests.rich(args[2]) end
-        if action == "more" then return guests.target(args[2] and args[2]:lower() or nil) end
+        if action == "more" then return guests.more(args[2] and args[2]:lower() or nil) end
         return guests.status()
     end)
 
