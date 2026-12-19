@@ -108,3 +108,8 @@ Everything below was read live unless marked _untested_. "Verified" means the ch
   need a hook at save time (open item).
 - `UAchievementSubsystem` listens to balance, reputation, weather, staff, month and year changes.
 - `USkiResortCheatManager` exists but has no reflected commands, and isn't created in a normal session.
+
+### UE4SS tips
+- `RestartCurrentMod()` (UE4SS 4) restarts the calling mod from Lua; `tools\reload-skipanel.ps1` uses it through the
+  dev bridge, so no Ctrl+Home is needed after an edit.
+- Keys sent by the Stream Deck's Hotkey action (SendInput) are seen by `RegisterKeyBind`, including F13–F24.

@@ -1,19 +1,44 @@
--- SkiPanel settings. Edit, then press Ctrl+R in game to reload mods.
+-- SkiPanel settings. Edit, then press Ctrl+Home in game to reload mods.
 return {
-    -- Key that opens and closes the panel: a UE4SS Key name ("INS", "HOME", "F10", ...).
-    -- The game still sees the key too, so pick one the game doesn't use.
-    -- F8 is the game's "Report a bug".
-    panel_key = "INS",
-
-    -- Optional modifiers held with panel_key: any of "CONTROL", "SHIFT", "ALT".
-    -- Example: { "CONTROL" } makes it Ctrl+Insert.
-    panel_modifiers = {},
-
-    -- Hotkeys for commands until the panel exists. Each runs "sp <name>".
-    -- key: a UE4SS Key name; modifiers: any of "CONTROL", "SHIFT", "ALT"; args: command arguments.
+    -- Key bindings. Each entry runs "sp <cmd> <args...>", the same as typing it in the console (~).
+    -- key: a UE4SS Key name; modifiers: any of "CONTROL", "SHIFT", "ALT".
+    -- The Stream Deck "Ski-E-O" profile sends these keys. F13-F24 don't exist on normal keyboards and the game
+    -- doesn't use them; every bind has a modifier so a plain F-key never triggers two commands.
     hotkeys = {
-        money = { key = "INS", modifiers = { "CONTROL" } },     -- Ctrl+Insert: add add_money_amount
-        payloans = { key = "INS", modifiers = { "SHIFT" } },    -- Shift+Insert: pay off every loan
+        -- Keyboard shortcuts
+        { key = "INS", modifiers = { "CONTROL" }, cmd = "money" },                     -- Ctrl+Insert
+        { key = "INS", modifiers = { "SHIFT" }, cmd = "payloans" },                    -- Shift+Insert
+
+        -- Stream Deck row 1: money and reputation
+        { key = "F13", modifiers = { "CONTROL" }, cmd = "money", args = { "100000" } },
+        { key = "F14", modifiers = { "CONTROL" }, cmd = "money", args = { "1000000" } },
+        { key = "F15", modifiers = { "CONTROL" }, cmd = "payloans" },
+        { key = "F16", modifiers = { "CONTROL" }, cmd = "xp", args = { "1000" } },
+        { key = "F17", modifiers = { "CONTROL" }, cmd = "levelup" },
+        { key = "F18", modifiers = { "CONTROL" }, cmd = "almostlevel" },
+
+        -- Stream Deck row 2: weather and temperature
+        { key = "F19", modifiers = { "CONTROL" }, cmd = "weather", args = { "sunny", "6" } },
+        { key = "F20", modifiers = { "CONTROL" }, cmd = "weather", args = { "cloudy", "6" } },
+        { key = "F21", modifiers = { "CONTROL" }, cmd = "weather", args = { "snow", "6" } },
+        { key = "F22", modifiers = { "CONTROL" }, cmd = "blizzard", args = { "6" } },
+        { key = "F23", modifiers = { "CONTROL" }, cmd = "temp", args = { "10F", "hold" } },
+        { key = "F24", modifiers = { "CONTROL" }, cmd = "temp", args = { "35F", "hold" } },
+        { key = "F13", modifiers = { "SHIFT" }, cmd = "temp", args = { "off" } },
+
+        -- Stream Deck row 3: trails and staff
+        { key = "F14", modifiers = { "SHIFT" }, cmd = "trails", args = { "open" } },
+        { key = "F15", modifiers = { "SHIFT" }, cmd = "trails", args = { "close" } },
+        { key = "F16", modifiers = { "SHIFT" }, cmd = "trails", args = { "groom" } },
+        { key = "F17", modifiers = { "SHIFT" }, cmd = "staff", args = { "tireless", "on" } },
+        { key = "F18", modifiers = { "SHIFT" }, cmd = "staff", args = { "tireless", "off" } },
+        { key = "F19", modifiers = { "SHIFT" }, cmd = "staff", args = { "nobreakdowns", "on" } },
+        { key = "F20", modifiers = { "SHIFT" }, cmd = "staff", args = { "xp", "10" } },
+
+        -- Stream Deck row 4: time and guests
+        { key = "F21", modifiers = { "SHIFT" }, cmd = "speed", args = { "20", "hold" } },
+        { key = "F22", modifiers = { "SHIFT" }, cmd = "speed", args = { "off" } },
+        { key = "F23", modifiers = { "SHIFT" }, cmd = "guests", args = { "cheer" } },
     },
 
     -- Amount "sp money" adds when no amount is given.

@@ -124,23 +124,21 @@ local okCmd, errCmd = pcall(function()
 
     commands.installConsole(log)
 
-    -- Hotkeys run on the game thread, like the console.
-    for name, spec in pairs(cfg.hotkeys or {}) do
-        local label = bindKey(spec, function()
-            ExecuteInGameThread(function() commands.run(name, spec.args) end)
+    -- Hotkeys (keyboard and Stream Deck) run on the game thread, like the console.
+    local bound = 0
+    for _, spec in ipairs(cfg.hotkeys or {}) do
+        local okBind, errBind = pcall(function()
+            local label = bindKey(spec, function()
+                ExecuteInGameThread(function() commands.run(spec.cmd, spec.args) end)
+            end)
+            bound = bound + 1
+            if cfg.debug then log("Hotkey " .. label .. " -> sp " .. spec.cmd .. " " .. table.concat(spec.args or {}, " ")) end
         end)
-        log("Hotkey " .. label .. " -> sp " .. name)
+        if not okBind then log("Hotkey for sp " .. tostring(spec.cmd) .. " skipped: " .. tostring(errBind)) end
     end
+    log("Loaded. " .. bound .. " hotkeys. Console: sp help")
 end)
 if not okCmd then log("Commands failed to start: " .. tostring(errCmd)) end
-
--- Panel key (the panel itself comes in phase 3).
-local ok, err = pcall(function()
-    local label = bindKey({ key = cfg.panel_key or "INS", modifiers = cfg.panel_modifiers },
-        function() log("Panel key pressed (panel not built yet).") end)
-    log("Loaded. Panel key " .. label .. ". Console: sp help")
-end)
-if not ok then log("Failed to start: " .. tostring(err)) end
 
 if cfg.dev_bridge == true then
     local okBridge, errBridge = pcall(function()

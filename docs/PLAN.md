@@ -1,11 +1,13 @@
 # SkiPanel plan
 
 ## Goal
-A live, in-game panel (no restart, no save editing) for cheats and resort tools. For my own use only.
+Live cheats and resort tools (no restart, no save editing), driven from a Stream Deck. For my own use only.
 
 ## Decisions (2026-12-19)
-- **Tech:** UE4SS v4 Lua mod. Panel built at runtime as UMG widgets from Lua, the same approach as MobsPanel
-  (Manor Lords). No Unreal editor, no cooked Modkit widgets.
+- **Tech:** UE4SS v4 Lua mod. No Unreal editor, no cooked Modkit widgets.
+- **Controls (changed 2026-12-19):** no in-game panel, to keep the screen clear. A Stream Deck XL profile sends
+  Ctrl/Shift + F13–F24 to the game and SkiPanel maps each combo to an `sp` command. Upgrade path if live readouts
+  (balance, weather) are wanted on the keys: a custom Stream Deck plugin that talks to SkiPanel directly.
 - **Loaders:** plain UE4SS mod (`ue4ss\Mods\SkiPanel`). This also works under the Ski-E-O Mod Loader. Add a
   `mod.ini` later so Z's Mod Manager can load it too (format still to check). If Z's manager gets installed, let it
   own UE4SS rather than mixing setups.
@@ -34,8 +36,7 @@ A live, in-game panel (no restart, no save editing) for cheats and resort tools.
 1. **Hotkey prototype.** Money and pay-off-loan on hotkeys, with an on-screen message. Proves the approach end to end.
 2. **Features.** One Lua file per group under `Scripts/skipanel/features/`, each registering its commands with a
    shared registry so the panel and the console use the same code.
-3. **Panel.** Tabbed UMG panel built from Lua (Money, Trails, Weather, Staff, Guests, Time, Settings), mouse-friendly,
-   toggled with Insert (F8 is the game's "Report a bug"; UE4SS key binds don't swallow keys, so the game sees them too).
+3. **Stream Deck (done 2026-12-19).** 23 buttons in 4 colour-coded rows; replaces the planned UMG panel.
 4. **Hardening.** Game build check (the game's build is in `Modkit\ModkitRelease.txt`, e.g. CL9963), `mod.ini` for
    Z's Mod Manager, self-test command, crash-safe guards.
 
@@ -46,5 +47,4 @@ the riskiest are the staff roster (UFunction arrays), forcing weather (forecast 
 ## Open items
 - Achievements: a UE4SS-only mod probably doesn't trip the game's modded flag. Decide whether SkiPanel should set
   it anyway (needs a save-time hook) or only warn.
-- The `ModMenu` UMG library MobsPanel used is not in its repo. Find it again or write a small builder of our own.
 - Check Z's Mod Manager `mod.ini` format before adding one.

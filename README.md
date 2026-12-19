@@ -1,9 +1,10 @@
 # SkiPanel
 
-A personal in-game cheat and tools panel for **Ski-E-O! Ski Resort Tycoon** (Steam, Unreal Engine 5.8),
+A personal cheat and tools mod for **Ski-E-O! Ski Resort Tycoon** (Steam, Unreal Engine 5.8),
 built as a UE4SS Lua mod. Not published; for my own play.
 
-Status: **phase 0** (setup and finding the game's internals). Nothing works in game yet.
+Status: **phase 3**. Commands work from the console (`sp ...`), the keyboard and a Stream Deck XL profile.
+There is no in-game panel: the Stream Deck replaces it.
 See [docs/PLAN.md](docs/PLAN.md) for features, phases and decisions.
 
 ## Layout
@@ -13,14 +14,30 @@ See [docs/PLAN.md](docs/PLAN.md) for features, phases and decisions.
 | `docs/PLAN.md` | Feature list, phases, achievement policy, loader decision |
 | `docs/NOTES.md` | What we learn about the game's classes, properties and functions |
 | `tools/dev-link.ps1` | Links `mod/SkiPanel` into the game's `ue4ss\Mods` folder for development |
+| `tools/run-in-game.ps1` | Runs Lua in the running game through the dev bridge |
+| `tools/reload-skipanel.ps1` | Restarts only SkiPanel in the running game (dev bridge) |
+| `streamdeck/icons/` | Row background colours for the Stream Deck buttons |
 
 ## Install (development)
 1. Install UE4SS v4.0.0+ into `SkiResortSimulator\Binaries\Win64` (next to `skieogame.exe`).
 2. Run `tools\dev-link.ps1` once. It makes `ue4ss\Mods\SkiPanel` point at this repo's `mod\SkiPanel`.
-3. Start the game and load a resort. **Insert** toggles the panel (`panel_key` / `panel_modifiers` in
-   `Scripts/skipanel/config.lua`). Avoid F8: it is the game's "Report a bug". **Ctrl+Home** reloads mods after an edit
-   (set `HotReloadKey = HOME` in `ue4ss\UE4SS-settings.ini`; the default Ctrl+R clashes with the game).
-   Until the panel exists, SkiPanel's output appears only in the UE4SS console window and `ue4ss\UE4SS.log`.
+3. Start the game and load a resort. **Ctrl+Home** reloads mods after an edit (set `HotReloadKey = HOME` in
+   `ue4ss\UE4SS-settings.ini`; the default Ctrl+R clashes with the game), or run `tools\reload-skipanel.ps1`.
+   Avoid F8 for binds: it is the game's "Report a bug". SkiPanel's replies appear in the game console (~), the UE4SS
+   console window and `ue4ss\UE4SS.log`.
+
+## Stream Deck
+A **Ski-E-O** profile on the Stream Deck XL switches on by itself while the game is in front. Each button sends
+Ctrl or Shift + F13–F24 (keys normal keyboards don't have, so nothing clashes), and SkiPanel maps each combo to an
+`sp` command in `hotkeys` in `Scripts/skipanel/config.lua`. To change a button, edit both the button and that
+list. Buttons only work while the game window has focus, and they can't show live values.
+
+| Row (colour) | Buttons | Keys |
+| --- | --- | --- |
+| 1 (green) | +$100K, +$1M, Pay loans, +1000 XP, Level up, Almost level | Ctrl+F13 – Ctrl+F18 |
+| 2 (blue) | Sunny, Cloudy, Snow, Blizzard (6 game hours), Hold 10°F, Hold 35°F, Temp normal | Ctrl+F19 – Ctrl+F24, Shift+F13 |
+| 3 (orange) | Open trails, Close trails, Mark groomed, Tireless on/off, No breakdowns, Staff XP x10 | Shift+F14 – Shift+F20 |
+| 4 (purple) | Speed 20x (held), Speed normal, Cheer guests | Shift+F21 – Shift+F23 |
 
 ## Use (phases 1–2)
 | Key / console | Does | Tested in game |
