@@ -1,7 +1,7 @@
 // Turns SkiPanel's live state into short key titles (about 10 characters a line, 3 lines at 12 px).
 import type { GameState } from "./link.js";
 
-export const DISPLAYS = ["money", "level", "weather", "trails", "snow", "guests", "tickets", "campaigns", "speed", "staff"] as const;
+export const DISPLAYS = ["money", "level", "weather", "wind", "trails", "snow", "guests", "tickets", "campaigns", "speed", "staff"] as const;
 export type Display = (typeof DISPLAYS)[number];
 
 /** 1234 -> "1.2K", 1250000 -> "1.25M". */
@@ -40,6 +40,12 @@ export function title(display: Display, state: GameState | undefined): string {
 			if (!w) return "Weather\n?";
 			const held = w.heldF !== undefined ? (w.auto ? " snow" : " held") : "";
 			return `${w.name}\n${Math.round(w.tempF)}°F${held}\nnext ${w.nextChange.toFixed(1)}h`;
+		}
+		case "wind": {
+			const w = state.wind;
+			if (!w) return "Wind\n?";
+			const slowed = w.slowed > 0 ? `${w.slowed} lift${w.slowed > 1 ? "s" : ""} slowed` : "lifts OK";
+			return `Wind\n${w.mph} mph\n${w.calm ? `calm ≤${w.cap}` : slowed}`;
 		}
 		case "trails": {
 			const t = state.trails;

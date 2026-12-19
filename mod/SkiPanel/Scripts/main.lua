@@ -49,6 +49,7 @@ local okCmd, errCmd = pcall(function()
     local snow = require("skipanel.features.snow")
     local marketing = require("skipanel.features.marketing")
     local lights = require("skipanel.features.lights")
+    local wind = require("skipanel.features.wind")
 
     local function onOff(word, default)
         if word == nil then return default end
@@ -60,7 +61,7 @@ local okCmd, errCmd = pcall(function()
 
     commands.add("status", "everything at a glance", function()
         local lines = {}
-        for _, f in ipairs({ money.status, progress.status, weather.status, trails.status, snow.status, time.status,
+        for _, f in ipairs({ money.status, progress.status, weather.status, wind.status, trails.status, snow.status, time.status,
             guests.status, marketing.ticketStatus }) do
             local ok, msg = pcall(f)
             lines[#lines + 1] = ok and msg or ("? " .. tostring(msg))
@@ -105,6 +106,14 @@ local okCmd, errCmd = pcall(function()
     end)
 
     -- Trails
+    commands.add("wind", "sp wind | calm [on|off] | cap <mph>", function(args)
+        local action = (args[1] or ""):lower()
+        if action == "calm" then return wind.setCalm(onOff(args[2], true)) end
+        if action == "cap" then return wind.setCap(args[2]) end
+        if action ~= "" then error("expected: sp wind | calm [on|off] | cap <mph>") end
+        return wind.status()
+    end)
+
     commands.add("trails", "sp trails <open|close|groom|ungroom> | daylight [on|off]", function(args)
         local action = (args[1] or ""):lower()
         if action == "daylight" then return trails.setDaylight(onOff(args[2], true)) end
@@ -197,6 +206,7 @@ local okCmd, errCmd = pcall(function()
                 money = money.state,
                 progress = progress.state,
                 weather = weather.state,
+                wind = wind.state,
                 trails = trails.state,
                 snow = snow.state,
                 marketing = marketing.state,
@@ -215,6 +225,10 @@ local okCmd, errCmd = pcall(function()
     -- Daylight trail hours keep themselves up to date (and put the player's hours back after switching off).
     local okDay, errDay = pcall(trails.startDaylight)
     if not okDay then log("Daylight hours failed to start: " .. tostring(errDay)) end
+
+    -- Calm winds keeps new forecast slots capped (and puts slots' own wind back after switching off).
+    local okWind, errWind = pcall(wind.start)
+    if not okWind then log("Calm winds failed to start: " .. tostring(errWind)) end
 
     -- After a reload in the same game run: put back the holds and loops SkiPanel had running. The game kept
     -- the changed values themselves; their originals came back with the saved sections.
