@@ -9,7 +9,8 @@
   `%APPDATA%\Elgato\StreamDeck\Plugins` with `streamdeck\plugin\tools\install.ps1`. Three key types: command,
   live value, toggle. Transport: `Scripts/skipanel/link.lua` ↔ `src/link.ts` through `%LOCALAPPDATA%\SkiPanel\link`
   (`state.json` out once a second, `commands.txt` in, polled every 200 ms). Decision and trade-offs: `docs/PLAN.md`.
-- Profile **"Ski-E-O"** (id `53f6f32f-bb0c-4c00-870a-344dcdf5486d`, page `cd3c73d0-991e-40f5-be74-214b4a704092`)
+- Profile **"Ski-E-O"** (id `53f6f32f-bb0c-4c00-870a-344dcdf5486d`, page 1 `cd3c73d0-991e-40f5-be74-214b4a704092`,
+  page 2 "More" `1f3c1edb-533a-400e-97ca-d249700cd3f6`)
   was rebuilt with plugin keys: same 4 colour rows and positions, titles 12 px white, middle, outline 2. Tireless
   ON/OFF became one toggle; Hold 10°F, Hold 35°F, Speed 20x, Tireless, No breakdowns and Staff XP x10 are toggles.
   Live keys in column 8: balance/loans, level/XP (row 1), weather (row 2), trails (row 3), guests (row 4).
@@ -55,8 +56,10 @@
   `game.setCVar` / `game.getCVar` in game.lua); `sp campaign [list] | <n|name> | extend [h]` and
   `sp tickets [price|max|neutral] [day|half|night]` (new marketing.lua, live group `marketing`).
 - Plugin: live values "Ticket price and demand", "Marketing campaigns"; guests key shows count/target and
-  "powder day"; toggle presets Powder day, More guests (2x). Installed; **no keys placed** (the XL is full: ask the
-  user about a second page or swaps).
+  "powder day"; toggle presets Powder day, More guests (2x). Installed and placed on a second profile page
+  "More" (layer `1f3c1edb-533a-400e-97ca-d249700cd3f6`; map in README). Stream Deck added Previous Page at row 4
+  col 1 there; page 1's Almost level moved to page 2 (user's choice) and Next Page took its spot (row 1 col 6).
+  Keys can't move between pages through the MCP: recreate on the other page, then delete.
 - Checked offline: Lua parses; a wasm Lua test (20 checks) covers launch by name/number, reuse, no relaunch while
   running, extend, ticket max/neutral/night and the late reply, powder on/off, more guests with cap raise and
   restore, and state surviving a CVar read failure. `bun test`, tsc ok.

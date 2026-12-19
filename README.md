@@ -35,12 +35,23 @@ A **Ski-E-O** profile on the Stream Deck XL switches on by itself while the game
 `state.json` about once a second and runs the `sp` commands the plugin queues in `commands.txt` (only `sp` commands,
 never Lua). Keys work with the game in the background, and the last column shows live values.
 
+Page 1:
+
 | Row (colour) | Keys | Last column (live) |
 | --- | --- | --- |
-| 1 (green) | +$100K, +$1M, Pay loans, +1000 XP, Level up, Almost level | Balance and loans; level and XP |
+| 1 (green) | +$100K, +$1M, Pay loans, +1000 XP, Level up, **Next page ▶** | Balance and loans; level and XP |
 | 2 (blue) | Sunny, Cloudy, Snow, Blizzard (6 game hours), Hold 10°F ⏻, Hold 35°F ⏻, Temp normal | Weather, °F, next change |
 | 3 (orange) | Open trails, Close trails, Mark groomed, Tireless staff ⏻, No breakdowns ⏻, Staff XP x10 ⏻, Staff rest x10 ⏻ | Trails open/closed/groomed |
 | 4 (purple) | Speed 20x (held) ⏻, Speed normal, Cheer guests, then in their group's colour: Freeze money ⏻ (green), Make snow, Free snow ⏻, Snow x10 ⏻ (blue) | Guests and happiness |
+
+Page 2 ("More"):
+
+| Row (colour) | Keys | Last column (live) |
+| --- | --- | --- |
+| 1 (green) | Ticket max, Ticket normal, Almost level | Ticket price and demand |
+| 2 (blue) | Powder day ⏻ | Snowmaking |
+| 3 (orange) | Staff x2/bldg ⏻ | |
+| 4 (purple) | **◀ Previous page**, More guests ⏻, Powder Chasers, VIP ads, Après Party (each launches that campaign free), Ads +24h | Campaigns running |
 
 ⏻ = toggle: the key gets a coloured frame and a white dot while that is on in the game, and a press turns it off again.
 A key flashes a tick when SkiPanel ran the command and a warning triangle when it failed or the game isn't running.
@@ -48,9 +59,7 @@ Live keys say "SkiPanel offline" when the game (or SkiPanel) isn't running and "
 
 The plugin has three key types, set up in each key's settings: **SkiPanel command** (any `sp` command, e.g.
 `money 100000`), **SkiPanel live value** (pick what to show, optionally a command on press) and **SkiPanel toggle**
-(presets, or "On while" + on/off commands, e.g. `weather.heldF=10`, `temp 10F hold`, `temp off`). Not on the
-profile (no room): toggle presets Staff per building x2, Powder day, More guests (2x); live values Snowmaking,
-Ticket price and demand, Marketing campaigns.
+(presets, or "On while" + on/off commands, e.g. `weather.heldF=10`, `temp 10F hold`, `temp off`).
 
 Fallback: the keyboard version of the profile is kept as **Ski-E-O (keys)** (not auto-switching). Its keys send
 Ctrl/Shift/Alt + F13–F22, which SkiPanel still binds (`hotkeys` in `config.lua`); they only work while the game has
