@@ -107,7 +107,16 @@
   rope-light anchors (ABarrierLightAnchorActor, on ABarrierRunActor.LightAnchors) 1000. The user has 19 towers,
   6 lamp posts, 59 rope-light anchors on 9 runs. Frosty Lane: 1144 m, 25 m wide, 11 curves, 3% lit.
 - Built: `sp lights [trail]` (lights.lua) reports lit share per trail.
-- Not found: a reflected "place building at location" call. The build tool (UPlacementManagerComponent,
+- **One-light test (2026-12-19, user approved, 22:04 game time):** `UGameplayStatics:BeginDeferredActorSpawnFromClass(pc,
+  BP_TowerLight_C, {Rotation quat, Translation, Scale3D}, 1 AlwaysSpawn, nil, 1)` + `FinishSpawningActor` +
+  `actor:FinalizePlacement()` placed `BP_TowerLight_C_2147243447` at -5619, 48229 (bottom of Frosty Lane, curve 10,
+  right side, 10 m off the edge, slope 1.3°); terrain snapped Z 21979 -> 21974. Registry: towers 19 -> 20, light
+  zones 84 -> 85; light zone kind 3 r 5000 active, plus a kind 2 r 600 (happiness) zone; unique PlaceableId,
+  HubId 0 like existing towers. **No money charged** (balance unchanged). Frosty Lane lit 3% -> 9%.
+  `UPlacementValidationComponent:ValidatePlacement` returned Valid even at 40° slope: don't trust it; use
+  `GetSlopeAngleAt` (<= 20) and `TraceToTerrain(loc, hitTable)` (fills hit.ImpactPoint; towers sit ~14 cm above).
+  Still unknown: survives save + load; bulldoze/refund works (refund of a free light would pay $820).
+- Earlier: no reflected "place building at location" call. The build tool (UPlacementManagerComponent,
   UBuildDockComponent:OnPaletteItemSelected, APlaceableActor:FinalizePlacement) is mostly native. Next step is a
   one-light experiment on Frosty Lane, only with the user's OK ($820): spawn BP_TowerLight_C (deferred spawn),
   FinalizePlacement, then check registry/AoE counts, balance, coverage, bulldoze/refund, and a save + reload.
