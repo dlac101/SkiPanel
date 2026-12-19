@@ -79,7 +79,9 @@ end
 -- Parses commands.txt into { { id = n, name = "money", args = { "100000" } }, ... } sorted by id.
 local function parse(text)
     local list = {}
-    for line in (text or ""):gmatch("[^\r\n]+") do
+    -- A file written by another tool (PowerShell 5.1's -Encoding utf8, Notepad) may start with a UTF-8 BOM.
+    text = (text or ""):gsub("^\239\187\191", "")
+    for line in text:gmatch("[^\r\n]+") do
         local id, command = line:match("^(%d+)\t(.+)$")
         id = math.tointeger(tonumber(id))
         if id ~= nil then
