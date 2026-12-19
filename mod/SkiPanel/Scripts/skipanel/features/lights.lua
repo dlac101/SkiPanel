@@ -155,6 +155,7 @@ end
 M.TOWER_RADIUS_CM = 5000
 M.PLAN_STEP_CM = 500
 M.MAX_PLACE = 60
+M.NEAR_GAP = 0.9 -- a site may come no closer than this share of the planned gap to any part of the trail
 
 -- `curves` from M.curves; `sources` from M.sources; `siteOk(x, y)` -> true/false (slope, obstacles...).
 -- Returns { sites = { { x, y, yaw (deg, facing the trail), along (cm) }, ... }, before, after (0-1),
@@ -197,6 +198,16 @@ function M.plan(curves, sources, siteOk, radius)
         end
         return frontier, n
     end
+    -- On a bend a site can sit its gap outside its own stretch yet close to another part of the same trail
+    -- (seen live: 5.2 m on Frosty Lane). Keep every site at least NEAR_GAP of the gap outside every stretch.
+    local function clearOfTrail(x, y)
+        for _, st in ipairs(stations) do
+            local lim = st.half + M.edgeGap(st.w) * M.NEAR_GAP
+            local dx, dy = st.x - x, st.y - y
+            if dx * dx + dy * dy < lim * lim then return false end
+        end
+        return true
+    end
     while #sites < M.MAX_PLACE do
         local target = nil
         for _, p in ipairs(samples) do
@@ -210,7 +221,7 @@ function M.plan(curves, sources, siteOk, radius)
                 for _, side in ipairs({ -1, 1 }) do
                     local x, y = st.x + st.nx * off * side, st.y + st.ny * off * side
                     local dx, dy = target.x - x, target.y - y
-                    if dx * dx + dy * dy <= r2 then
+                    if dx * dx + dy * dy <= r2 and clearOfTrail(x, y) then
                         local frontier, n = score(x, y)
                         candidates[#candidates + 1] = { x = x, y = y, s = st.s, n = n, frontier = frontier,
                             yaw = math.deg(math.atan(-st.ny * side, -st.nx * side)) }
@@ -406,7 +417,8 @@ function M.place(query)
                 Scale3D = { X = 1, Y = 1, Z = 1 } }
             local actor = gs:BeginDeferredActorSpawnFromClass(pc, cls, xf, 1, nil, 1)
             gs:FinishSpawningActor(actor, xf, 1)
-            if not actor:FinalizePlacement() then error("not finalized") end
+            actor:FinalizePlacement() -- returns nothing; check the result instead
+            if not actor:IsValid() or actor.bIsPreview then error("not finalized") end
         end)
         if ok then placed = placed + 1 else failed = failed + 1 end
     end

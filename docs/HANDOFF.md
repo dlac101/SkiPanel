@@ -200,3 +200,11 @@
   Light's ValidationComponent. Spawn as in the one-light test with the yaw as a quaternion; free.
 - Dry run on Frosty Lane: 15 lights, 11% -> 100% (plan sampling; `sp lights` said 9%), 0.05 s; sites turned
   down: trail 41, lift 10, building 5, slope 1.
+- **Placed 2026-12-19 17:21 (user approved):** `sp lights place frosty` built 15 free Tower Lights (towers 20 -> 35,
+  light zones 85 -> 100, all registered, not preview, balance not charged); Frosty Lane 100% lit. The command said
+  "0 placed, 15 failed": FinalizePlacement() returns nothing, so the old check failed; now checks bIsPreview.
+  14 lights exactly 7.0 m out, aim within 3°. Light 2 (-1656, 104344) is 7 m outside its own stretch but 5.2 m
+  from another part of the bend (aim 23° off that part): plan now keeps sites >= NEAR_GAP 0.9 x gap from every
+  stretch (hairpin test: 4.0 m without, 7.0 m with). That light was left as placed.
+- User: all lights are partly hidden by trees. Next: find how the game stores/clears trees (read only), propose
+  clearing a wedge between each light and the trail; ask before removing any.
