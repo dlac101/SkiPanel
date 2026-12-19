@@ -5,12 +5,14 @@
 --   Bowls can't be groomed (ETrailShape.Bowl = 1), so they are skipped.
 -- Daylight hours: FTrailInfo has OpenHour, CloseHour and bNightSkiing, and guests on a trail without night
 -- skiing after dark complain it's too dark (FGuestState.bOnDarkTrail, DarkExposure; complaint TooDark = 49).
--- With daylight on, SkiPanel keeps every unlit trail's hours inside today's sunrise-sunset (rounded inward to
+-- bNightSkiing stays false even on fully lit trails, so "unlit" means: no night skiing and less than 90% of the
+-- trail inside light zones (lights.lua). With daylight on, SkiPanel keeps every unlit trail's hours inside today's sunrise-sunset (rounded inward to
 -- the quarter hour) through UTrailMapSubsystem:SetTrailHours, the call the game's trail panel uses, so the hours
 -- are part of the player's save. The player's own hours are remembered (lasting, per resort and trail) and come
 -- back when daylight is switched off, when a trail gets night skiing, or when sunset moves past them.
 local game = require("skipanel.game")
 local saved = require("skipanel.saved")
+local lights = require("skipanel.features.lights")
 
 local M = {}
 
@@ -72,8 +74,13 @@ local function sync()
         local info = value:get()
         list[#list + 1] = { id = key:get(), open = info.OpenHour, close = info.CloseHour, lit = info.bNightSkiing }
     end)
+    -- Light coverage; if it can't be read, fall back to the night skiing flag alone.
+    local okCov, coverage = pcall(lights.trailCoverage)
+    if not okCov then coverage = {} end
     local changed, limited, skipped, dirty = 0, 0, 0, false
     for _, trail in ipairs(list) do
+        local cov = coverage[trail.id]
+        if cov ~= nil and cov.coverage >= lights.LIT_ENOUGH then trail.lit = true end
         local key = prefix .. trail.id
         local r = L.hours[key]
         if r ~= nil and (differs(trail.open, r.setOpen) or differs(trail.close, r.setClose)) then

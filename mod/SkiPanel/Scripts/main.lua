@@ -48,6 +48,7 @@ local okCmd, errCmd = pcall(function()
     local guests = require("skipanel.features.guests")
     local snow = require("skipanel.features.snow")
     local marketing = require("skipanel.features.marketing")
+    local lights = require("skipanel.features.lights")
 
     local function onOff(word, default)
         if word == nil then return default end
@@ -112,6 +113,10 @@ local okCmd, errCmd = pcall(function()
         if action == "groom" then return trails.setAllGroomed(true) end
         if action == "ungroom" then return trails.setAllGroomed(false) end
         return trails.status()
+    end)
+
+    commands.add("lights", "how much of each trail is lit: sp lights [trail name or id]", function(args)
+        return lights.status(args[1] and table.concat(args, " ") or nil)
     end)
 
     -- Snowmaking (free and boost are session-only)

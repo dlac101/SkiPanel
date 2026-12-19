@@ -87,7 +87,8 @@ logs: `%APPDATA%\Elgato\StreamDeck\Plugins\com.dlac101.skipanel.sdPlugin\logs`. 
 | `sp weather <sunny\|cloudy\|snow\|blizzard> [hours]`, `sp blizzard [hours]` | Change the weather now, for N game hours (default 6). Snow and blizzard also hold 18 °F or colder until they end, so they don't fall as rain | Calls yes, command no |
 | `sp temp <20F\|-5C> [hold]`, `sp temp off` | Set the temperature, optionally holding it | Yes |
 | `sp trails <open\|close\|groom\|ungroom>` | All trails at once (bowls can't be groomed) | Open/close/flag yes |
-| `sp trails daylight [on\|off]` | Trails without night skiing keep to today's sunrise-sunset (follows the season); off puts your own hours back. Writes trail hours into your save, like the trail panel | Not yet |
+| `sp lights [trail]` | How much of each trail lies in a light zone (Tower Lights, lamp posts, rope lights), least lit first | Yes (read-only) |
+| `sp trails daylight [on\|off]` | Trails that aren't lit (under 90% in light, no night skiing) keep to today's sunrise-sunset (follows the season); off puts your own hours back. Writes trail hours into your save, like the trail panel | Not yet |
 | `sp snow`, `sp snow start\|stop` | Snowblower status; start or stop every snowblower now (they need cold weather) | No |
 | `sp snow free [on\|off]`, `sp snow boost <x>\|off` | Session-only: snowmaking costs nothing; snowblowers make x times the snow (default 10) | No |
 | `sp staff tireless\|nobreakdowns [on\|off]`, `sp staff xp <x>`, `sp staff wages <x>` | Session-only staff tuning | No |

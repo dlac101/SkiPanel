@@ -92,8 +92,25 @@
   skiing gets its hours back; off restores them (another resort's, when it next loads). Trails with hours all
   after dark are left alone. Live `trails.daylight` / `trails.limited`; trails key adds "daylight".
 - Plugin preset "Daylight trails"; key on page 2 row 3 col 2 (id 1e118687). Installed.
-- Offline: test-daylight.ts 20 checks. Needs a reload (safe now: saved.lua is loaded), then check in game that
+- Fix before first use: bNightSkiing is false even on fully lit trails, so daylight would have cut the user's
+  three lit evening trails (Mellow, Crispy, Harebell: 100% lit, open to 21:00) at sunset. Now a trail counts as
+  lit with night skiing or >= 90% coverage (lights.lua, checked read-only in game: 28 ms for 31 trails).
+- Offline: test-daylight.ts 21 checks. Needs a reload (safe now: saved.lua is loaded), then check in game that
   SetTrailHours takes effect and shows in the trail panel, and that complaints stop at dusk.
+
+## Trail lights (requested 2026-12-19 from a side chat; research done, placement NOT built)
+- Goal: like the fan mods Auto Trail Lights / Better Trails (their GitHub repos return 404 now): place Tower
+  Lights along a trail so the light zones cover it; report lit share.
+- Read live: `UPlaceableRegistrySubsystem.AoESources` (all area effects; EffectKind 3 = Light). Tower Light
+  `BP_TowerLight_C` (`/Game/Blueprints/Decorations/BP_TowerLight.BP_TowerLight_C`, row TowerLight): $820,
+  refund $820, BuildingRadius 500 cm, conforms to terrain, max slope 22°, light radius 5000 cm. Lamp post 3000;
+  rope-light anchors (ABarrierLightAnchorActor, on ABarrierRunActor.LightAnchors) 1000. The user has 19 towers,
+  6 lamp posts, 59 rope-light anchors on 9 runs. Frosty Lane: 1144 m, 25 m wide, 11 curves, 3% lit.
+- Built: `sp lights [trail]` (lights.lua) reports lit share per trail.
+- Not found: a reflected "place building at location" call. The build tool (UPlacementManagerComponent,
+  UBuildDockComponent:OnPaletteItemSelected, APlaceableActor:FinalizePlacement) is mostly native. Next step is a
+  one-light experiment on Frosty Lane, only with the user's OK ($820): spawn BP_TowerLight_C (deferred spawn),
+  FinalizePlacement, then check registry/AoE counts, balance, coverage, bulldoze/refund, and a save + reload.
 
 ## Not verified yet
 1. Pay loans, weather, speed and the other toggles through the plugin (same commands as the hotkeys, which were

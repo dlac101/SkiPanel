@@ -73,7 +73,12 @@ Everything below was read live unless marked _untested_. "Verified" means the ch
   OpenHour, CloseHour, bNightSkiing, SeasonFromMonth/ToMonth, …). 9 trails in the test resort; 31 in the user's.
   `SetTrailHours(TrailId, OpenHour, CloseHour)` exists (used by daylight trails). Darkness: `UTimeSubsystem`
   GetSunsetHour / GetSunriseHour (16.96 / 7.04 in game month of 2026-12-19), IsDark, IsNoticeablyDark; guests carry
-  `bOnDarkTrail` and `DarkExposure`, and complaint `TooDark` = 49.
+  `bOnDarkTrail` and `DarkExposure`, and complaint `TooDark` = 49. `bNightSkiing` is NOT set by lighting
+  (false on fully lit trails) and has no reflected setter; nothing in the trail panel sets it either.
+- Lights: `UPlaceableRegistrySubsystem` (Lifts, Buildings, Snowblowers, AoESources, AdjacencySources).
+  `UAoEEffectComponent` EffectKind (Warmth 0, Apres 1, Happiness 2, Light 3), EffectRadius cm, bEffectActive.
+  Tower Light 5000 cm ($820), lamp post 3000, rope-light anchor 1000. Trail curves: quadratic Beziers
+  (StartPoint, ControlPoint, Endpoint), CorridorWidth (EndCorridorWidth 0 = same).
 - **Verified 2026-12-19:** `SetTrailDisabled(TrailId, bool)` closes/opens at once; `SetTrailGroomed(TrailId, bool)` flips
   `bIsGroomed` at once. Unknown whether that flag grooms the snow surface (in GPU textures in
   `USnowSimulationSubsystem`, e.g. `GroomFreshnessRT`) or is only the "kept groomed" marking.
