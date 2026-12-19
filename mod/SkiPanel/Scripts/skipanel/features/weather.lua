@@ -4,12 +4,23 @@
 --   next slot's StartGameHour to just after now makes the change happen at once.
 --   CurrentBaseTemperature can be written; the game then drifts it back toward its own target
 --   (about 0.35 C per 0.05 game hours), so holding a temperature means re-applying it.
+--   Snowing/Blizzard fall as rain when it's warm (seen at 42 F), so snow weather also holds the temperature
+--   below freezing until the snow ends.
 local game = require("skipanel.game")
 
 local M = {}
 
 M.TYPES = { sunny = 0, cloudy = 1, snow = 2, snowing = 2, blizzard = 3 }
 M.NAMES = { [0] = "Sunny", [1] = "Cloudy", [2] = "Snowing", [3] = "Blizzard" }
+
+M.SNOW_CELSIUS = -8 -- 17.6 F: the warmest temperature held during forced snow
+M.SNOW_ABOVE_CELSIUS = -2 -- a manual hold at or below this is cold enough and is left alone
+
+-- Temperature hold state (used by setWeather and the temperature functions below).
+local holdHandle = nil
+local heldCelsius = nil
+local holdUntil = nil -- game hour at which an automatic hold ends by itself
+local holdAuto = false
 
 local function now()
     return game.require("TimeSubsystem"):GetTotalGameHoursElapsed()
@@ -55,37 +66,63 @@ function M.setWeather(weatherType, hours)
         end)
     end
     if not pulled then error("the forecast has no upcoming slot to change") end
-    return string.format("%s now, for about %g game hours (%d forecast slot(s)).", M.NAMES[weatherType], hours, covered)
+
+    -- The forced weather lasts until the first slot we didn't change starts.
+    local endsAt = nil
+    w.ForecastTimeline:ForEach(function(_, element)
+        local start = element:get().StartGameHour
+        if start > t + hours and (endsAt == nil or start < endsAt) then endsAt = start end
+    end)
+    endsAt = endsAt or (t + hours)
+
+    local extra = ""
+    local snowy = weatherType == M.TYPES.snow or weatherType == M.TYPES.blizzard
+    local coldManualHold = holdHandle ~= nil and not holdAuto and heldCelsius <= M.SNOW_ABOVE_CELSIUS
+    if snowy and not coldManualHold then
+        local celsius = math.min(w:GetBaseTemperature(), M.SNOW_CELSIUS)
+        M.setTemperature(celsius, true, endsAt)
+        extra = string.format(" Holding %.0f F until it ends so it falls as snow.", celsius * 9 / 5 + 32)
+    elseif not snowy and holdAuto then
+        M.releaseTemperature()
+        extra = " Snow temperature hold released."
+    end
+    return string.format("%s now, for about %g game hours (%d forecast slot(s)).%s", M.NAMES[weatherType], hours, covered, extra)
 end
 
 -- Temperature --------------------------------------------------------------
-
-local holdHandle = nil
-local heldCelsius = nil
 
 function M.holdingTemperature() return holdHandle ~= nil end
 
 function M.releaseTemperature()
     if holdHandle ~= nil then
         pcall(CancelDelayedAction, holdHandle)
-        holdHandle = nil
-        heldCelsius = nil
+        holdHandle, heldCelsius, holdUntil, holdAuto = nil, nil, nil, false
         return "Temperature released; the game's own weather takes over again."
     end
     return "No temperature was being held."
 end
 
--- Sets the base temperature (Celsius). With hold = true it is re-applied every 2 real seconds until released.
-function M.setTemperature(celsius, hold)
+-- Sets the base temperature (Celsius). With hold = true it is re-applied every 2 real seconds until released,
+-- or, when untilHour is given (an automatic hold for snow), until that game hour.
+function M.setTemperature(celsius, hold, untilHour)
     celsius = tonumber(celsius)
     if celsius == nil then error("temperature must be a number (Celsius)") end
     game.require("WeatherSubsystem").CurrentBaseTemperature = celsius
     if hold then
         M.releaseTemperature()
-        heldCelsius = celsius
+        heldCelsius, holdUntil, holdAuto = celsius, untilHour, untilHour ~= nil
         holdHandle = LoopInGameThreadWithDelay(2000, function()
             local w = game.get("WeatherSubsystem")
-            if w ~= nil then w.CurrentBaseTemperature = heldCelsius end
+            if w == nil then return end
+            if holdUntil ~= nil then
+                local ok, h = pcall(now)
+                if ok and h >= holdUntil then
+                    M.releaseTemperature()
+                    print("[SkiPanel] Snow ended; temperature released.\n")
+                    return
+                end
+            end
+            w.CurrentBaseTemperature = heldCelsius
         end)
     end
     return string.format("Base temperature set to %.1f C / %.1f F%s.", celsius, celsius * 9 / 5 + 32,

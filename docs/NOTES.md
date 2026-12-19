@@ -56,7 +56,8 @@ Everything below was read live unless marked _untested_. "Verified" means the ch
 - **Verified 2026-12-19:** writing `CurrentBaseTemperature` applies at once, then drifts back toward the game's target
   (about 0.35 °C per 0.05 game hours), so holding a temperature means re-applying it.
 - **Verified 2026-12-19:** "Snowing" falls as rain when it's warm (seen at 42°F in May); with the temperature held at
-  10°F the same weather falls as snow. So snow on demand needs both the weather and a cold temperature.
+  10°F the same weather falls as snow. So snow on demand needs both the weather and a cold temperature: `sp weather snow`/`sp blizzard` now hold
+  -8 °C (or colder) until the forced weather ends (verified: snowing at 17.7 °F, held).
 - `EWeatherType`: Sunny=0, Cloudy=1, Snowing=2, Blizzard=3. `EWindEvent`: None, Chinook, PostFrontal.
 
 ### Trails and grooming — `UTrailMapSubsystem`, `UGroomingSubsystem`

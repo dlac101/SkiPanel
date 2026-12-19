@@ -45,7 +45,7 @@ list. Buttons only work while the game window has focus, and they can't show liv
 | **Ctrl+Insert** / `sp money [amount]` | Add money (default `add_money_amount`, $100,000) | Yes |
 | **Shift+Insert** / `sp payloans` | Pay off every loan; SkiPanel adds the money first, so it's free | Calls yes, command no |
 | `sp xp <n>` / `sp levelup` / `sp almostlevel` | Reputation XP, next level, or 1 XP short of it | Calls yes, command no |
-| `sp weather <sunny\|cloudy\|snow\|blizzard> [hours]`, `sp blizzard [hours]` | Change the weather now, for N game hours (default 6) | Calls yes, command no |
+| `sp weather <sunny\|cloudy\|snow\|blizzard> [hours]`, `sp blizzard [hours]` | Change the weather now, for N game hours (default 6). Snow and blizzard also hold 18 °F or colder until they end, so they don't fall as rain | Calls yes, command no |
 | `sp temp <20F\|-5C> [hold]`, `sp temp off` | Set the temperature, optionally holding it | Write yes, hold no |
 | `sp trails <open\|close\|groom\|ungroom>` | All trails at once (bowls can't be groomed) | Open/close/flag yes |
 | `sp staff tireless\|nobreakdowns [on\|off]`, `sp staff xp <x>`, `sp staff wages <x>` | Session-only staff tuning | No |
