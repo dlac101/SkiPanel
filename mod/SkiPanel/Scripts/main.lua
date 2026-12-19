@@ -124,7 +124,7 @@ local okCmd, errCmd = pcall(function()
         return trails.status()
     end)
 
-    commands.add("lights", "sp lights [trail] | plan <trail> | place <trail> | clear <trail> (free Tower Lights, trees cleared)", function(args)
+    commands.add("lights", "sp lights [trail] | plan <trail> | place <trail> | clear <trail> (trail = name, id or selected; free Tower Lights, trees cleared)", function(args)
         local action = (args[1] or ""):lower()
         if action == "plan" or action == "place" or action == "clear" then
             local query = table.concat(args, " ", 2)
@@ -214,6 +214,7 @@ local okCmd, errCmd = pcall(function()
                 progress = progress.state,
                 weather = weather.state,
                 wind = wind.state,
+                lights = lights.state,
                 trails = trails.state,
                 snow = snow.state,
                 marketing = marketing.state,

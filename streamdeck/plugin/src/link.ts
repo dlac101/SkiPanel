@@ -20,10 +20,11 @@ export type GameState = {
 	weather?: { type: number; name: string; tempC: number; tempF: number; nextChange: number; heldF?: number; auto?: boolean };
 	trails?: { total: number; open: number; closed: number; groomed: number; daylight?: boolean; limited?: number };
 	wind?: { calm: boolean; cap: number; mph: number; slowed: number };
+	lights?: { selected?: string; lit?: number };
 	snow?: { count: number; blowing: number; free: boolean; boost: number };
 	staff?: { tireless: boolean; noBreakdowns: boolean; xpFactor: number; restFactor?: number; perBuilding?: number };
 	speed?: { paused: boolean; heldRate?: number };
-	guests?: { count: number; happiness?: number; target?: number; powder?: number };
+	guests?: { count: number; happiness?: number; more?: number };
 	marketing?: { ticket: number; neutral: number; max: number; demand: number; running: number; left: number; available: number };
 	[group: string]: unknown;
 };

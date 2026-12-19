@@ -226,4 +226,9 @@
   `clear frosty` without asking: one of the user's own towers (gap 12.3 m) is in range.
 - Selected trail (for a "Light selected trail" key): `UTrailMapSubsystem:GetCurrentTrailId()` (also
   SetCurrentTrailId). With nothing chosen it read 81, not a registered trail (maybe the editor's next id); two
-  TrailEditWidget instances report visible. Next: read it while the user has Frosty Lane selected.
+  TrailEditWidget instances report visible. With Frosty Lane selected it still read 81: not the selection.
+  The selection is the in-viewport UTrailEditWidget's NameEditBox text ("Frosty Lane"); a second instance, not in
+  the viewport, holds the name too. `lights.selectedTrailName()`; `sp lights plan|place|clear selected`; link
+  state `lights = {selected, lit}`; plugin display "Lights" ("Lights / <name> / N% lit", "select a trail").
+  Deck: page 2 row 3 col 4 (8f9a4c8a, resort.svg), press = `lights place selected`. Checked in game via the
+  bridge: selected Frosty Lane, 100% lit, plan 0 lights. Needs a SkiPanel reload for the key's live value.

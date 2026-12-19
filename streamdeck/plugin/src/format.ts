@@ -1,7 +1,7 @@
 // Turns SkiPanel's live state into short key titles (about 10 characters a line, 3 lines at 12 px).
 import type { GameState } from "./link.js";
 
-export const DISPLAYS = ["money", "level", "weather", "wind", "trails", "snow", "guests", "tickets", "campaigns", "speed", "staff"] as const;
+export const DISPLAYS = ["money", "level", "weather", "wind", "lights", "trails", "snow", "guests", "tickets", "campaigns", "speed", "staff"] as const;
 export type Display = (typeof DISPLAYS)[number];
 
 /** 1234 -> "1.2K", 1250000 -> "1.25M". */
@@ -47,6 +47,12 @@ export function title(display: Display, state: GameState | undefined): string {
 			const slowed = w.slowed > 0 ? `${w.slowed} lift${w.slowed > 1 ? "s" : ""} slowed` : "lifts OK";
 			return `Wind\n${w.mph} mph\n${w.calm ? `calm ≤${w.cap}` : slowed}`;
 		}
+		case "lights": {
+			const l = state.lights;
+			if (!l || !l.selected) return "Lights\nselect\na trail";
+			const name = l.selected.length > 12 ? `${l.selected.slice(0, 11)}…` : l.selected;
+			return `Lights\n${name}\n${l.lit !== undefined ? `${l.lit}% lit` : "?"}`;
+		}
 		case "trails": {
 			const t = state.trails;
 			if (!t) return "Trails\n?";
@@ -63,8 +69,7 @@ export function title(display: Display, state: GameState | undefined): string {
 			const g = state.guests;
 			if (!g) return "Guests\n?";
 			const happy = g.happiness !== undefined ? `\n${Math.round(g.happiness * 100)}% happy` : "";
-			const count = g.target !== undefined ? `${g.count}/${compact(g.target)}` : `${g.count}`;
-			return `${count}\n${g.powder !== undefined ? "powder day" : "guests"}${happy}`;
+			return `${g.count}\n${g.more !== undefined ? `guests x${g.more}` : "guests"}${happy}`;
 		}
 		case "tickets": {
 			const m = state.marketing;

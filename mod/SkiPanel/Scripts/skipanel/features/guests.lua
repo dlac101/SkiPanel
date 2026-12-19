@@ -6,7 +6,9 @@ local saved = require("skipanel.saved")
 
 local M = {}
 
--- Remembered across reloads: cap = GuestCap before SkiPanel raised it. (The CVars themselves survive a reload.)
+-- Remembered across reloads: demand = the season's guest demand per month before SkiPanel scaled it,
+-- factor = the scale now on. (The biome asset keeps the scaled values through a reload.) cap = GuestCap
+-- before an older SkiPanel raised it, put back on "more off".
 local S = saved.get("guests")
 
 function M.status()
@@ -37,56 +39,71 @@ function M.state(happinessEvery)
         lastHappiness = total > 0 and sum / total or nil
         lastHappinessAt = now
     end
-    local okT, target = pcall(game.getCVar, "SkiResortSimulator.Guests.TargetOverride")
-    local okP, powder = pcall(game.getCVar, "SkiResortSimulator.Guests.PowderDayStrengthOverride")
     return {
         count = g:GetGuestCount(),
         happiness = lastHappiness,
-        target = okT and target >= 0 and math.floor(target) or nil,
-        powder = okP and powder >= 0 and powder or nil,
+        more = S.factor,
     }
 end
 
--- The game's own console variables for guests (found in the exe; both read -1 = off on CL9963):
---   SkiResortSimulator.Guests.PowderDayStrengthOverride (0-1) forces today's powder-day rush.
---   SkiResortSimulator.Guests.TargetOverride forces the concurrent guest target.
--- Setting them is untested. CVars aren't saved; they reset when the game restarts.
+-- The game's own console variables for guests, SkiResortSimulator.Guests.PowderDayStrengthOverride (0-1,
+-- today's powder-day rush) and .TargetOverride (concurrent guest target), are locked in the release build:
+-- checked live 2026-12-19, ExecuteConsoleCommand changes engine CVars (t.MaxFPS) but these stay at -1. So
+-- SkiPanel can't force a powder day; powderDay says so instead of pretending.
 local CVAR_POWDER = "SkiResortSimulator.Guests.PowderDayStrengthOverride"
-local CVAR_TARGET = "SkiResortSimulator.Guests.TargetOverride"
 
--- Powder day: strength 0-1 (default 1, a full rush); "off" hands it back to the game.
 function M.powderDay(strength)
-    if strength == nil then strength = 1 end
-    if strength == "off" then
-        game.setCVar(CVAR_POWDER, -1)
-        return "Powder day back to the game's own forecast."
-    end
-    strength = tonumber(strength)
+    if strength == "off" then return "Powder day is the game's own forecast (SkiPanel can't change it)." end
+    strength = tonumber(strength or 1)
     if strength == nil or strength < 0 or strength > 1 then error("strength must be between 0 and 1 (or off)") end
     local now = game.setCVar(CVAR_POWDER, strength)
-    return string.format("Powder day forced at %.0f%% strength (the game reads %g).", strength * 100, now)
+    if math.abs(now - strength) > 0.001 then
+        error("the game ignores its powder day setting in this build (it still reads " .. now .. "), so SkiPanel can't force a powder day")
+    end
+    return string.format("Powder day forced at %.0f%% strength.", strength * 100)
 end
 
--- More guests: forces the number of guests the resort aims for at once. Without a number it uses twice
--- the reputation level's base population. Raises GuestCap too when the target is above it (put back on off).
-function M.target(count)
-    local g = game.require("GuestSimulationSubsystem")
-    if count == "off" then
-        game.setCVar(CVAR_TARGET, -1)
-        if S.cap ~= nil then g.GuestCap = S.cap; S.cap = nil; saved.save() end
-        return "Guest numbers back to normal."
+-- More guests: scales the season's guest demand, the per-month GuestDemandMultiplier in the map's biome
+-- asset (Tahoe: 0.1 in summer up to 1.0 at peak), which the game multiplies into each day's guest target.
+-- Every month is scaled, so it keeps working when the month changes. Session-only (the asset isn't saved);
+-- "off" puts the original values back. The target still has the game's other limits (lift capacity, guest cap).
+local function climate()
+    local biome = game.require("TimeSubsystem").CachedBiomeSettings
+    if biome == nil or not biome:IsValid() then error("the map's biome settings aren't loaded") end
+    return biome.MonthlyClimate
+end
+
+function M.more(factor)
+    if factor == "off" then
+        local cap = ""
+        if S.cap ~= nil then
+            game.require("GuestSimulationSubsystem").GuestCap = S.cap
+            cap = string.format(" Guest cap back to %d.", S.cap)
+            S.cap = nil
+        end
+        if S.demand ~= nil then
+            climate():ForEach(function(i, e)
+                if S.demand[i] ~= nil then e:get().GuestDemandMultiplier = S.demand[i] end
+            end)
+        end
+        S.demand, S.factor = nil, nil
+        saved.save()
+        return "Guest demand back to the game's own season." .. cap
     end
-    count = count and math.floor(tonumber(count) or -1)
-        or 2 * game.require("ReputationSubsystem"):GetBaseGuestPopulation()
-    if count < 1 or count > g.MaxGuests then error("count must be between 1 and " .. g.MaxGuests .. " (or off)") end
-    local raised = ""
-    if count > g.GuestCap then
-        if S.cap == nil then S.cap = g.GuestCap; saved.save() end
-        g.GuestCap = count
-        raised = string.format(" Guest cap raised from %d.", S.cap)
+    factor = tonumber(factor or 2)
+    if factor == nil or factor <= 0 or factor > 10 then error("factor must be above 0 and at most 10 (or off)") end
+    if S.demand == nil then
+        local demand = {}
+        climate():ForEach(function(i, e) demand[i] = e:get().GuestDemandMultiplier end)
+        S.demand = demand
     end
-    game.setCVar(CVAR_TARGET, count)
-    return string.format("Aiming for %d guests at once (now %d).%s", count, g:GetGuestCount(), raised)
+    climate():ForEach(function(i, e)
+        if S.demand[i] ~= nil then e:get().GuestDemandMultiplier = S.demand[i] * factor end
+    end)
+    S.factor = factor
+    saved.save()
+    return string.format("Guest demand x%g. The game sets each day's guest target from it, so arrivals grow from "
+        .. "the next arrival wave on.", factor)
 end
 
 -- Gives every guest on the mountain at least `factor` times the budget they arrived with (InitialBudget),

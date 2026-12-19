@@ -268,16 +268,42 @@ M.CLEAR_BUILDING_CM = 1000
 M.CLEAR_LIFT_CM = 800    -- from a lift's line between its terminals
 M.GROUND_OFFSET_CM = 9   -- placed towers settle about this far above the traced ground
 
+-- The trail open in the game's trail panel. Read live 2026-12-19: UTrailMapSubsystem:GetCurrentTrailId() stayed
+-- 81 (not a registered trail) with Frosty Lane selected, but the visible UTrailEditWidget's NameEditBox held
+-- "Frosty Lane". A second, hidden instance (not in the viewport) also held the name, so only a widget that is
+-- in the viewport and not collapsed/hidden (ESlateVisibility 1/2) counts. Returns its name or nil.
+function M.selectedTrailName()
+    for _, w in ipairs(FindAllOf("TrailEditWidget") or {}) do
+        if w:IsValid() and not w:GetFullName():find("Default__", 1, true) then
+            local ok, name = pcall(function()
+                local vis = w:GetVisibility()
+                if not w:IsInViewport() or vis == 1 or vis == 2 then return nil end
+                return w.NameEditBox:GetText():ToString()
+            end)
+            if ok and name ~= nil and name ~= "" then return name end
+        end
+    end
+    return nil
+end
+
+-- A trail by id, exact name, or part of its name; "selected" = the one open in the trail panel.
 local function findTrail(query)
     local tm = game.require("TrailMapSubsystem")
-    local found
+    local exact = false
+    if query:lower() == "selected" then
+        query = M.selectedTrailName()
+        if query == nil then error("no trail selected: click a trail in the game first") end
+        exact = true
+    end
+    local found, partial
     tm.RegisteredTrails:ForEach(function(k, v)
         local id, info = k:get(), v:get()
         local name = info.DisplayName:ToString()
-        if found == nil and (tostring(id) == query or name:lower():find(query:lower(), 1, true)) then
-            found = { id = id, name = name, info = info }
-        end
+        local t = { id = id, name = name, info = info }
+        if found == nil and (tostring(id) == query or name:lower() == query:lower()) then found = t end
+        if partial == nil and not exact and name:lower():find(query:lower(), 1, true) then partial = t end
     end)
+    found = found or partial
     if found == nil then error("no trail matches '" .. tostring(query) .. "'") end
     return found
 end
@@ -520,6 +546,21 @@ function M.clear(query)
         end
     end)
     return string.format("%s: cleared %d tree(s) in front of %d Tower Light(s) by the trail.", trail.name, felled, lightsN)
+end
+
+-- Live values for the Stream Deck link: the selected trail and how much of it is lit.
+function M.state()
+    local name = M.selectedTrailName()
+    if name == nil then return {} end
+    local lit
+    local tm = game.require("TrailMapSubsystem")
+    local id
+    tm.RegisteredTrails:ForEach(function(k, v) if id == nil and v:get().DisplayName:ToString() == name then id = k:get() end end)
+    if id ~= nil then
+        local t = M.trailCoverage()[id]
+        if t ~= nil then lit = math.floor(t.coverage * 100 + 0.5) end
+    end
+    return { selected = name, lit = lit }
 end
 
 -- sp lights: every trail's lit share, least lit first; with a name or id, just that trail.
