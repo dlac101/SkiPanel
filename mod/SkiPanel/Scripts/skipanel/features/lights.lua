@@ -373,36 +373,48 @@ end
 -- halfWidths, bRecordExpense, bClearTreeCanopies) over a strip from 3 m behind each light to 3 m past the trail
 -- edge, 6 m either side, removed them all (DoesSegmentIntersectTrees then false). The game's estimate was $580
 -- for the 34; no charge showed in the balance. Felled trees can't be put back, only new ones planted.
+-- Now each tree in that strip and inside the wedge is cleared on its own with ClearObstaclesInBox (not yet
+-- tried in game; the corridor call above was).
 M.CLEAR_BEHIND_CM = 300
 M.CLEAR_PAST_EDGE_CM = 300
 M.CLEAR_HALF_CM = 600
+-- Only trees within this angle centred on the light's aim are felled. The user found the strip above too keen
+-- behind the lights: "only the 180° in front ... maybe 225° since we're set back a bit" (2026-12-19).
+M.CLEAR_WEDGE_DEG = 225
+M.CLEAR_TREE_HALF_CM = 150 -- box cleared around each chosen trunk (the game clears by area, not by tree)
 
--- Trees in the strip from CLEAR_BEHIND behind (x, y) to `reach` ahead along (fx, fy), CLEAR_HALF either side.
-local function treesInStrip(om, x, y, z, fx, fy, reach)
-    local n = 0
+-- Trees in the strip from CLEAR_BEHIND behind (x, y) to `reach` ahead along (fx, fy), CLEAR_HALF either side,
+-- and inside the wedge: { { x, y, z }, ... }.
+local function treesInFront(om, x, y, z, fx, fy, reach)
+    local list = {}
     local mid = (reach - M.CLEAR_BEHIND_CM) / 2
     local radius = math.sqrt(((reach + M.CLEAR_BEHIND_CM) / 2) ^ 2 + M.CLEAR_HALF_CM ^ 2) + 100
+    local cosLimit = math.cos(math.rad(M.CLEAR_WEDGE_DEG / 2))
     for _, item in ipairs(om:GetObstaclesInRadius({ X = x + fx * mid, Y = y + fy * mid, Z = z }, radius) or {}) do
         local o = item.get and item:get() or item
         local dx, dy = o.Location.X - x, o.Location.Y - y
         local along, across = dx * fx + dy * fy, -dx * fy + dy * fx
-        if along >= -M.CLEAR_BEHIND_CM and along <= reach and math.abs(across) <= M.CLEAR_HALF_CM then n = n + 1 end
+        local dist = math.sqrt(dx * dx + dy * dy)
+        local inWedge = dist < 1 or along / dist >= cosLimit
+        if inWedge and along >= -M.CLEAR_BEHIND_CM and along <= reach and math.abs(across) <= M.CLEAR_HALF_CM then
+            list[#list + 1] = { o.Location.X, o.Location.Y, o.Location.Z }
+        end
     end
-    return n
+    return list
 end
 
--- Clears trees (and canopies) between a light at (x, y, z) facing yawDeg and a point `reach` cm ahead.
+-- Clears the trees (and canopies) in front of a light at (x, y, z) facing yawDeg, out to `reach` cm.
 -- Returns the number of trees removed.
 local function clearInFront(om, x, y, z, yawDeg, reach)
     local fx, fy = math.cos(math.rad(yawDeg)), math.sin(math.rad(yawDeg))
-    local before = treesInStrip(om, x, y, z, fx, fy, reach)
-    if before == 0 then return 0 end
-    om:ClearObstaclesAlongCorridor(
-        { { X = x - fx * M.CLEAR_BEHIND_CM, Y = y - fy * M.CLEAR_BEHIND_CM, Z = z },
-          { X = x + fx * reach, Y = y + fy * reach, Z = z } },
-        { M.CLEAR_HALF_CM, M.CLEAR_HALF_CM }, true, true)
-    return before - treesInStrip(om, x, y, z, fx, fy, reach)
+    local trees = treesInFront(om, x, y, z, fx, fy, reach)
+    if #trees == 0 then return 0 end
+    for _, t in ipairs(trees) do
+        om:ClearObstaclesInBox({ X = t[1], Y = t[2], Z = t[3] }, { X = M.CLEAR_TREE_HALF_CM, Y = M.CLEAR_TREE_HALF_CM }, true, true)
+    end
+    return #trees - #treesInFront(om, x, y, z, fx, fy, reach)
 end
+M.clearInFront = clearInFront -- for tests
 
 local function planFor(query)
     local trail = findTrail(query)

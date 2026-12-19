@@ -218,5 +218,9 @@
   false), estimate $0 after. No charge visible in the balance.
 - Built in: `sp lights place` now clears the same strip in front of each new light (to gap + 3 m);
   `sp lights clear <trail>` clears toward the nearest trail point for every Tower Light within 15 m of the edge,
-  the player's own too. Both are offline syntax-checked only; not yet run in game (needs a reload). Don't run
+  the player's own too. Both are offline syntax-checked only; not yet run in game (needs a reload).
+- User: the corridor clearing was too keen behind the lights; wants ~225° in front. Now: trees in the strip AND
+  within 112.5° of the aim, each cleared with ClearObstaclesInBox(trunk, 150 cm half extents, expense, canopies).
+  test-plan.ts checks the wedge (0°/90°/101° felled; 124°/180°/out of reach kept). Box clearing per tree not yet
+  tried in game. The Frosty Lane trees already felled behind the lights can only be replanted. Don't run
   `clear frosty` without asking: one of the user's own towers (gap 12.3 m) is in range.
