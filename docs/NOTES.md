@@ -36,6 +36,14 @@ Everything below was read live unless marked _untested_. "Verified" means the ch
 - Change (_untested_): `BP_RequestTakeLoan(Tier)`, `RequestExpense(Amount, Category)`,
   `RequestRefundExpense(Amount, Category)`. `EExpenseCategory`: Construction=0 … Other=7 … EquipmentFuel=15.
 - `ELoanTier`: Small=0, Medium=1, Large=2.
+- Marketing (read live 2026-12-19): `SeasonCampaigns` (TArray<FMarketingCampaign>: DisplayName, Cost, GuestBonusPct,
+  SkillBias, ApresBias, DurationHours, EndGameHours, bUsed) held Powder Chasers $500 +19% 4.1 h, VIP Experience
+  $16,000 +8% 71.2 h, Après Party $500 +16% 8.1 h. `IsCampaignRunning(i)`, `GetCampaignRemainingHours(i)`,
+  `BP_RequestActivateCampaign(i)` take 0-based indices (TArray ForEach indices are 1-based).
+- Tickets (read live): `GetTicketPrice()` (day) 120, `GetNeutralTicketPrice()` 120, `GetMaxTicketPrice()` 180,
+  `GetTicketDemandMultiplier()` 1.0; set with `BP_RequestTicketPrice(ETicketType, price)` (_untested_).
+  `ETicketType`: Day=0, AfternoonHalfDay=1, Night=2. The demand curve lives in `FReputationLevelConfig`
+  (MaxTicketPrice, TicketElasticity per level), only reachable as a copy through `GetLevelConfig(Level)`.
 
 ### XP / reputation — `UReputationSubsystem`
 - Read: `GetCurrentXP()`, `GetCurrentLevel()`, `GetXPForNextLevel()`.
@@ -100,6 +108,12 @@ Everything below was read live unless marked _untested_. "Verified" means the ch
 - Read: `GetGuestCount()` (70), `GuestCap` (500), `MaxGuests` (15000), property `Guests` (TArray<FGuestState>),
   `TryGetAverageHappiness`. `FGuestNeeds`: Skiing, Apres, Rest, Hunger, Warmth, Shopping, Freestyle.
 - CVar `SkiResortSimulator.Guests.TargetOverride` forces the concurrent guest target (-1 = off).
+- Read live 2026-12-19 (summer): 87 guests, GuestCap 1200, MaxGuests 15000, `UReputationSubsystem:
+  GetBaseGuestPopulation()` 580 at level 2.
+- Console variables: read with `Default__KismetSystemLibrary:GetConsoleVariableFloatValue(name)` (verified: the
+  guest CVars read -1); set with `ExecuteConsoleCommand(worldContext, "<name> <value>", pc)` (_untested_).
+  The only gameplay CVars in the exe are `Guests.PowderDayStrengthOverride`, `Guests.TargetOverride` and
+  `Guests.SnowboarderFraction`; the rest are camera, rendering, debug and performance switches.
 
 ### Time — `UTimeSubsystem`
 - Read: `GetTimeRate()`, `GetCurrentMonth()`, `GetDayOfMonth()`, `GetDaysPerMonth()`, `GetTotalGameHoursElapsed()`.

@@ -42,6 +42,8 @@ Status (2026-12-19): everything above is built except:
 - **Dropped:** skip a day (the game's fast-forward does it), skip to winter (the game has it).
 - **Instead:** "top up snow depth" became snowmaking controls (snow depth is GPU textures; snowblowers can be
   started, made free and boosted); "refill stamina" became faster recovery (the roster isn't safely readable).
+- **Added beyond v1 (2026-12-19):** powder day, more guests, marketing campaigns (free launch, reuse, extend),
+  ticket prices.
 - **Not yet:** promotions (needs `GetRoster`, a UFunction array: test carefully with the user present), editing
   the forecast beyond the current "weather now for N hours".
 

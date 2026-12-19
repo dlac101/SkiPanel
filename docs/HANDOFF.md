@@ -1,4 +1,4 @@
-# Handoff (2026-12-19: Stream Deck plugin tested live; money, snow, staff and guest features built)
+# Handoff (2026-12-19: plugin tested live; two feature batches built, the second not loaded yet)
 
 ## Where things stand
 - SkiPanel is a UE4SS 4 Lua mod (`mod/SkiPanel`, junctioned into the game's `ue4ss\Mods`). All game features live in
@@ -48,6 +48,21 @@
   state.json; the BOM fix is live too). Still to test with the user:
   freeze (does each top-up pop a notification?), set money down (RequestExpense is untested), snow start in winter,
   per building (does a save/restart unassign the extra staff?), rich guests (the guest sim may overwrite Budget).
+- The user reports using many of these features and that everything worked so far (2026-12-19).
+
+## Second batch (2026-12-19, built offline, NOT yet loaded in game)
+- `sp guests more [count]|off` and `sp powderday [0-1]|off` (guests.lua, through the game's console variables:
+  `game.setCVar` / `game.getCVar` in game.lua); `sp campaign [list] | <n|name> | extend [h]` and
+  `sp tickets [price|max|neutral] [day|half|night]` (new marketing.lua, live group `marketing`).
+- Plugin: live values "Ticket price and demand", "Marketing campaigns"; guests key shows count/target and
+  "powder day"; toggle presets Powder day, More guests (2x). Installed; **no keys placed** (the XL is full: ask the
+  user about a second page or swaps).
+- Checked offline: Lua parses; a wasm Lua test (20 checks) covers launch by name/number, reuse, no relaunch while
+  running, extend, ticket max/neutral/night and the late reply, powder on/off, more guests with cap raise and
+  restore, and state surviving a CVar read failure. `bun test`, tsc ok.
+- Needs a SkiPanel reload (ask first). Then test with the user: does ExecuteConsoleCommand set the CVars, does a
+  forced target bring more guests (and is GuestCap raise needed or kept), does a campaign launch and a reused one
+  work, does extend change GetCampaignRemainingHours, does BP_RequestTicketPrice change the price.
 
 ## Not verified yet
 1. Pay loans, weather, speed and the other toggles through the plugin (same commands as the hotkeys, which were

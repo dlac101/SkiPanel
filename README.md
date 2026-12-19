@@ -49,7 +49,8 @@ Live keys say "SkiPanel offline" when the game (or SkiPanel) isn't running and "
 The plugin has three key types, set up in each key's settings: **SkiPanel command** (any `sp` command, e.g.
 `money 100000`), **SkiPanel live value** (pick what to show, optionally a command on press) and **SkiPanel toggle**
 (presets, or "On while" + on/off commands, e.g. `weather.heldF=10`, `temp 10F hold`, `temp off`). Not on the
-profile (no room): the "Staff per building x2" toggle preset and the "Snowmaking" live value.
+profile (no room): toggle presets Staff per building x2, Powder day, More guests (2x); live values Snowmaking,
+Ticket price and demand, Marketing campaigns.
 
 Fallback: the keyboard version of the profile is kept as **Ski-E-O (keys)** (not auto-switching). Its keys send
 Ctrl/Shift/Alt + F13–F22, which SkiPanel still binds (`hotkeys` in `config.lua`); they only work while the game has
@@ -84,6 +85,10 @@ logs: `%APPDATA%\Elgato\StreamDeck\Plugins\com.dlac101.skipanel.sdPlugin\logs`. 
 | `sp speed <rate> [hold]`, `sp speed off` | Game speed beyond the normal presets | Rate yes, hold no |
 | `sp guests`, `sp guests cheer [happiness 0-1] [budget]` | Guest stats, cheer everyone up | Read only |
 | `sp guests rich [x]` | Every guest on the mountain gets at least x times their starting budget (default 3) | No |
+| `sp guests more [count]\|off` | Force how many guests the resort aims for at once (default twice the level's base population); raises the guest cap if needed | No |
+| `sp powderday [0-1]\|off` | Force today's powder-day rush (game console variable, resets on restart) | No |
+| `sp campaign [list]`, `sp campaign <number\|name>`, `sp campaign extend [hours]` | List this season's marketing campaigns, launch one free (even if already used), extend running ones (default 24 h) | No |
+| `sp tickets [price\|max\|neutral] [day\|half\|night]` | Ticket prices and demand; set a price (neutral = no demand loss) | No |
 | `sp status` | Everything at a glance | Yes |
 | `sp help` | List commands | Yes |
 
