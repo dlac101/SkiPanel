@@ -7,7 +7,7 @@
 -- skiing after dark complain it's too dark (FGuestState.bOnDarkTrail, DarkExposure; complaint TooDark = 49).
 -- bNightSkiing stays false even on fully lit trails, so "unlit" means: no night skiing and less than 90% of the
 -- trail inside light zones (lights.lua). With daylight on, SkiPanel keeps every unlit trail's hours inside today's sunrise-sunset (rounded inward to
--- the quarter hour) through UTrailMapSubsystem:SetTrailHours, the call the game's trail panel uses, so the hours
+-- the half hour, the game's step) through UTrailMapSubsystem:SetTrailHours, the call the game's trail panel uses, so the hours
 -- are part of the player's save. The player's own hours are remembered (lasting, per map and trail) and come
 -- back when daylight is switched off, when a trail gets night skiing, or when sunset moves past them.
 local game = require("skipanel.game")
@@ -43,9 +43,12 @@ end
 
 -- Daylight hours ---------------------------------------------------------------
 
-local QUARTER = 0.25
-local function floorQ(h) return math.floor(h / QUARTER + 1e-6) * QUARTER end
-local function ceilQ(h) return math.ceil(h / QUARTER - 1e-6) * QUARTER end
+-- Trail hours go in half-hour steps: SetTrailHours rounds to the nearest 0:30 (16.75 -> 17.0, 16.6 -> 16.5;
+-- tested 2026-12-19). Asking for a quarter hour stored something else, which looked like a player edit and was
+-- adopted as the player's own hours (Snow Angel's 18:00 became 17:00). So daylight uses whole half hours.
+local STEP = 0.5
+local function floorQ(h) return math.floor(h / STEP + 1e-6) * STEP end
+local function ceilQ(h) return math.ceil(h / STEP - 1e-6) * STEP end
 local function differs(a, b) return math.abs(a - b) > 0.01 end
 local function hhmm(h) return string.format("%d:%02d", math.floor(h), math.floor((h % 1) * 60 + 0.5)) end
 
@@ -114,7 +117,7 @@ local function sync()
         local wantOpen, wantClose = own.open, own.close
         if L.on and not trail.lit then
             local o, c = math.max(own.open, sunrise), math.min(own.close, sunset)
-            if c - o >= QUARTER then wantOpen, wantClose = o, c else skipped = skipped + 1 end
+            if c - o >= STEP then wantOpen, wantClose = o, c else skipped = skipped + 1 end
         end
         if differs(trail.open, wantOpen) or differs(trail.close, wantClose) then
             tm:SetTrailHours(trail.id, wantOpen, wantClose)

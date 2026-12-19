@@ -135,7 +135,15 @@
   subsystem's full name, which changes on every save load (_2147481519 -> _2147241161), orphaning all 28. Now keyed
   by the map path, old keys migrate automatically; test-daylight.ts 26 checks. The records' setClose (16.5) still
   matched the trails, so nothing was lost. Records show the user's own close as 17:00 for Frosty Lane and Snow
-  Angel (were 17:30 / 18:00): probably edited by hand; asked the user.
+  Angel (were 17:30 / 18:00). Frosty Lane: the user set 17:00 by hand. Snow Angel: a bug, see next.
+- Bug fixed 2026-12-19 (needs a SkiPanel reload): SetTrailHours rounds to the nearest half hour (asked 16.75 ->
+  stored 17.0, 16.6 -> 16.5, 7.25 -> 7.5). Daylight rounded sunset to a quarter hour (16:45), the game stored
+  17:00, and sync() read the mismatch as a player edit and adopted 17:00 as Snow Angel's own close (was 18:00).
+  Daylight now uses half-hour steps (STEP 0.5); test-daylight.ts's stub rounds like the game, 27 checks, and fails
+  10 with the old 0.25 step. Snow Angel's record was set back to 18:00 in game. All other 27 records were checked
+  against the hours listed before daylight was first used: they match.
+- **Placement tool decision (user, 2026-12-19): lights placed by SkiPanel are free** (no RequestExpense).
+  Bulldozing one may still refund $820; not tested.
 - Earlier: no reflected "place building at location" call. The build tool (UPlacementManagerComponent,
   UBuildDockComponent:OnPaletteItemSelected, APlaceableActor:FinalizePlacement) is mostly native. Next step is a
   one-light experiment on Frosty Lane, only with the user's OK ($820): spawn BP_TowerLight_C (deferred spawn),
