@@ -115,6 +115,12 @@
   HubId 0 like existing towers. **No money charged** (balance unchanged). Frosty Lane lit 3% -> 9%.
   `UPlacementValidationComponent:ValidatePlacement` returned Valid even at 40° slope: don't trust it; use
   `GetSlopeAngleAt` (<= 20) and `TraceToTerrain(loc, hitTable)` (fills hit.ImpactPoint; towers sit ~14 cm above).
+  Aim: the lamps (SpotLightComponents "NightSpot" + one more, pitch -30) point along the actor's forward (yaw), so
+  spawn with yaw = bearing from the light to the nearest trail point. The test light was spawned at yaw 0 (131°
+  off; the user saw it facing away). Placed buildings are Static (root Mobility 0): K2_SetActorRotation returns
+  false; it worked with root:SetMobility(2), rotate, SetMobility(0) -> yaw -130.8. Tower Lights run 7:00-24:00.
+  Camera: BP_SkiResortCameraPawn_C; the camera sits at the pawn and uses the controller's rotation, so
+  pawn:K2_SetActorLocation(target - viewDir * 150 m, false, {}, true) centres a target (stays put).
   Still unknown: survives save + load; bulldoze/refund works (refund of a free light would pay $820).
 - Earlier: no reflected "place building at location" call. The build tool (UPlacementManagerComponent,
   UBuildDockComponent:OnPaletteItemSelected, APlaceableActor:FinalizePlacement) is mostly native. Next step is a
