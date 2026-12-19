@@ -174,5 +174,10 @@
   The current speed and `TargetWindSpeedMph` are only in `FWeatherSaveData`, not reflected on the subsystem.
 - Per-lift wind-hold limit (`bWindHoldOverridden`, `WindHoldMph`) is only in `FLiftSaveData`; the lift panel's
   WindHold up/down/reset buttons set it. Not reachable from Lua directly.
-- Plan, pending the user's go: "Calm winds" toggle that caps WindSpeedMph on forecast slots (as weather.lua edits
+- **Live test 2026-12-19 (user approved):** capped WindSpeedMph at 10 on the current and later slots (12 of 25;
+  originals kept in a scratch file). The live wind eases toward the current slot's speed, faster when far off:
+  24.6 mph at 12:38 -> 17.2 at 13:25 -> 11.9 at 14:24 (about 8 mph per game hour at first). It went below the
+  old 17 and stayed falling while the 40 mph slot became current at 13:41, so the cap drives it. Lift wind holds
+  ("Slowed for wind") went 3 -> 1 -> 0 by 13:37 as the top wind fell under about 20 mph.
+- Plan: "Calm winds" toggle that caps WindSpeedMph on forecast slots (as weather.lua edits
   slots), re-applied as new slots appear; first test whether the live wind follows a capped current slot and how fast.
