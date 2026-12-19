@@ -32,15 +32,14 @@
 - "Stream Deck link on" in `UE4SS.log`; all five live keys showed the resort's real values.
 - With the game unfocused: +$100K, Hold 10°F and its release all ran and reported ok; balance and °F followed.
 - With the game minimised (Win+D from full screen): a queued command was answered in about 250 ms.
+- The Hold 10°F toggle lit up while held and went dark on release; the user saw no stutter.
 - Details and quirks: NOTES "Stream Deck link, live test".
 
 ## Not verified yet
 1. `link.lua` now strips a UTF-8 BOM from `commands.txt`; it takes effect at the next SkiPanel reload.
-2. Whether the toggle key visibly lights up while a hold is on, and whether the link causes any stutter
-   (ask the user).
-3. Pay loans, weather, speed and the other toggles through the plugin (same commands as the hotkeys, which were
+2. Pay loans, weather, speed and the other toggles through the plugin (same commands as the hotkeys, which were
    tested). Ask before weather or speed presses; never change speed without asking.
-4. Still open from before: staff buttons (winter retest: read
+3. Still open from before: staff buttons (winter retest: read
    `StaffManagementMenuWidget.RosterRows[i].StaminaMeter.Percent` with the Staff menu open, over 3+ game hours at
    about 100 real seconds per game hour; normal decay is 3.33 per hour), Hold 35°F, Cheer guests,
    Speed 20x hold, whether "Mark groomed" grooms the snow.
