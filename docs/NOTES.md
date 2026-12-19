@@ -131,3 +131,12 @@ Everything below was read live unless marked _untested_. "Verified" means the ch
 - The MCP `action_place` accepts settings for plugins without a settings schema, and `action_set_icon` takes an
   SVG path; for a two-state action set state 0's icon first, then state 1's.
 - Stream Deck app logs: `%APPDATA%\Elgato\StreamDeck\logs\StreamDeck.log`.
+
+### Stream Deck link, live test (CL9963, 2026-12-19)
+- The game keeps running SkiPanel's loop when unfocused and when minimised (Win+D from full screen): commands
+  queued through `commands.txt` were answered in about 250 ms either way.
+- Key presses tested: +$100K, Hold 10°F, then release (`temp off`); all ok, values on the keys followed.
+- `temp off` does not restore the old temperature: the base temperature stays where the hold left it until the
+  game's next weather change.
+- `GetGuestCount()` and the `Guests` array can disagree by a guest for a moment (count 1, empty list, off season).
+- PowerShell 5.1 `Add-Content -Encoding utf8` writes a BOM to a new file; `link.lua` strips one now.

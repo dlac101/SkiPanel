@@ -46,7 +46,7 @@ Live cheats and resort tools (no restart, no save editing), driven from a Stream
 2. **Features.** One Lua file per group under `Scripts/skipanel/features/`, each registering its commands with a
    shared registry so the panel and the console use the same code.
 3. **Stream Deck (done 2026-12-19).** 23 buttons in 4 colour-coded rows; replaces the planned UMG panel.
-   **3b. Stream Deck plugin (built 2026-12-19, live test pending).** Custom plugin (`streamdeck/plugin`) instead of
+   **3b. Stream Deck plugin (done 2026-12-19, tested live).** Custom plugin (`streamdeck/plugin`) instead of
    Hotkey keys: commands work with the game in the background, and keys show live values and held states.
 4. **Hardening.** Game build check (the game's build is in `Modkit\ModkitRelease.txt`, e.g. CL9963), `mod.ini` for
    Z's Mod Manager, self-test command, crash-safe guards.

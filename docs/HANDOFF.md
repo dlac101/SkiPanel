@@ -1,4 +1,4 @@
-# Handoff (2026-12-19, night: Stream Deck plugin built, live test pending)
+# Handoff (2026-12-19: Stream Deck plugin built and tested live)
 
 ## Where things stand
 - SkiPanel is a UE4SS 4 Lua mod (`mod/SkiPanel`, junctioned into the game's `ue4ss\Mods`). All game features live in
@@ -28,16 +28,19 @@
 - Installed plugin connects to Stream Deck; with `tools/fake-skipanel.ts` running, the live keys showed
   "$1.25M / 2 loans / $40K", "Level 3 / 1,200 / 2,000 XP", "Sunny / 41°F / next 2.5h", "70 guests / 77% happy".
 
-## Not verified yet (needs the user and the game)
-1. Reload SkiPanel in game (Ctrl+Home or `tools\reload-skipanel.ps1`; this drops held temperature/speed) and check
-   `ue4ss\UE4SS.log` for "Stream Deck link on: …". Live keys should fill in within a second of a resort loading.
-2. Presses with the game **in the background**: +$100K (tick, balance key goes up), Hold 10°F (key lights up; press
-   again releases), Pay loans (asks nothing; it is free). Ask before weather or speed presses: weather changes the
-   resort, and never change speed without asking.
-3. Whether the game keeps ticking SkiPanel's loop while minimised or unfocused (UE may throttle background frames;
-   commands would then wait until the window is shown).
-4. Game-thread cost of the link at 200 ms (should be negligible; watch for stutter).
-5. Still open from before: staff buttons (winter retest: read
+## Verified in game (2026-12-19, CL9963)
+- "Stream Deck link on" in `UE4SS.log`; all five live keys showed the resort's real values.
+- With the game unfocused: +$100K, Hold 10°F and its release all ran and reported ok; balance and °F followed.
+- With the game minimised (Win+D from full screen): a queued command was answered in about 250 ms.
+- Details and quirks: NOTES "Stream Deck link, live test".
+
+## Not verified yet
+1. `link.lua` now strips a UTF-8 BOM from `commands.txt`; it takes effect at the next SkiPanel reload.
+2. Whether the toggle key visibly lights up while a hold is on, and whether the link causes any stutter
+   (ask the user).
+3. Pay loans, weather, speed and the other toggles through the plugin (same commands as the hotkeys, which were
+   tested). Ask before weather or speed presses; never change speed without asking.
+4. Still open from before: staff buttons (winter retest: read
    `StaffManagementMenuWidget.RosterRows[i].StaminaMeter.Percent` with the Staff menu open, over 3+ game hours at
    about 100 real seconds per game hour; normal decay is 3.33 per hour), Hold 35°F, Cheer guests,
    Speed 20x hold, whether "Mark groomed" grooms the snow.
