@@ -22,8 +22,8 @@ return {
         { key = "F20", modifiers = { "CONTROL" }, cmd = "weather", args = { "cloudy", "6" } },
         { key = "F21", modifiers = { "CONTROL" }, cmd = "weather", args = { "snow", "6" } },
         { key = "F22", modifiers = { "CONTROL" }, cmd = "blizzard", args = { "6" } },
-        { key = "F23", modifiers = { "CONTROL" }, cmd = "temp", args = { "10F", "hold" } },
-        { key = "F24", modifiers = { "CONTROL" }, cmd = "temp", args = { "35F", "hold" } },
+        { key = "F13", modifiers = { "ALT" }, cmd = "temp", args = { "10F", "hold" } },
+        { key = "F14", modifiers = { "ALT" }, cmd = "temp", args = { "35F", "hold" } },
         { key = "F13", modifiers = { "SHIFT" }, cmd = "temp", args = { "off" } },
 
         -- Stream Deck row 3: trails and staff
@@ -38,7 +38,7 @@ return {
         -- Stream Deck row 4: time and guests
         { key = "F21", modifiers = { "SHIFT" }, cmd = "speed", args = { "20", "hold" } },
         { key = "F22", modifiers = { "SHIFT" }, cmd = "speed", args = { "off" } },
-        { key = "F23", modifiers = { "SHIFT" }, cmd = "guests", args = { "cheer" } },
+        { key = "F15", modifiers = { "ALT" }, cmd = "guests", args = { "cheer" } },
     },
 
     -- Amount "sp money" adds when no amount is given.

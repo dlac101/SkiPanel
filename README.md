@@ -28,16 +28,16 @@ See [docs/PLAN.md](docs/PLAN.md) for features, phases and decisions.
 
 ## Stream Deck
 A **Ski-E-O** profile on the Stream Deck XL switches on by itself while the game is in front. Each button sends
-Ctrl or Shift + F13–F24 (keys normal keyboards don't have, so nothing clashes), and SkiPanel maps each combo to an
+Ctrl, Shift or Alt + F13–F22 (keys normal keyboards don't have, so nothing clashes), and SkiPanel maps each combo to an
 `sp` command in `hotkeys` in `Scripts/skipanel/config.lua`. To change a button, edit both the button and that
 list. Buttons only work while the game window has focus, and they can't show live values.
 
 | Row (colour) | Buttons | Keys |
 | --- | --- | --- |
 | 1 (green) | +$100K, +$1M, Pay loans, +1000 XP, Level up, Almost level | Ctrl+F13 – Ctrl+F18 |
-| 2 (blue) | Sunny, Cloudy, Snow, Blizzard (6 game hours), Hold 10°F, Hold 35°F, Temp normal | Ctrl+F19 – Ctrl+F24, Shift+F13 |
+| 2 (blue) | Sunny, Cloudy, Snow, Blizzard (6 game hours), Hold 10°F, Hold 35°F, Temp normal | Ctrl+F19 – Ctrl+F22, Alt+F13, Alt+F14, Shift+F13 |
 | 3 (orange) | Open trails, Close trails, Mark groomed, Tireless on/off, No breakdowns, Staff XP x10 | Shift+F14 – Shift+F20 |
-| 4 (purple) | Speed 20x (held), Speed normal, Cheer guests | Shift+F21 – Shift+F23 |
+| 4 (purple) | Speed 20x (held), Speed normal, Cheer guests | Shift+F21, Shift+F22, Alt+F15 |
 
 ## Use (phases 1–2)
 | Key / console | Does | Tested in game |
