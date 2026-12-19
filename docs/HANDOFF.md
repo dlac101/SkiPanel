@@ -131,7 +131,7 @@
   **Survives save + load (user checked 2026-12-19):** after loading, the light is BP_TowerLight_C_2147239288 at
   the same spot (-5815, 48002, 21963), yaw -130.8; 20 towers; no charge. Still unknown: bulldoze/refund (a refund
   of the free light would pay $820).
-- Bug found by that load and fixed (not yet loaded in game): daylight records were keyed by the trail map
+- Bug found by that load and fixed (loaded 2026-12-19: all 28 records moved to map keys, 28 limited): daylight records were keyed by the trail map
   subsystem's full name, which changes on every save load (_2147481519 -> _2147241161), orphaning all 28. Now keyed
   by the map path, old keys migrate automatically; test-daylight.ts 26 checks. The records' setClose (16.5) still
   matched the trails, so nothing was lost. Records show the user's own close as 17:00 for Frosty Lane and Snow
