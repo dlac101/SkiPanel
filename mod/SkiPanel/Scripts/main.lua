@@ -32,13 +32,94 @@ end
 local okCmd, errCmd = pcall(function()
     local commands = require("skipanel.commands")
     local money = require("skipanel.features.money")
+    local progress = require("skipanel.features.progress")
+    local weather = require("skipanel.features.weather")
+    local trails = require("skipanel.features.trails")
+    local staff = require("skipanel.features.staff")
+    local time = require("skipanel.features.time")
+    local guests = require("skipanel.features.guests")
 
-    commands.add("status", "show balance and loans", function() return money.status() end)
+    local function onOff(word, default)
+        if word == nil then return default end
+        word = word:lower()
+        if word == "on" or word == "1" or word == "true" then return true end
+        if word == "off" or word == "0" or word == "false" then return false end
+        error("expected on or off, got '" .. word .. "'")
+    end
+
+    commands.add("status", "everything at a glance", function()
+        local lines = {}
+        for _, f in ipairs({ money.status, progress.status, weather.status, trails.status, time.status, guests.status }) do
+            local ok, msg = pcall(f)
+            lines[#lines + 1] = ok and msg or ("? " .. tostring(msg))
+        end
+        return table.concat(lines, "\n")
+    end)
+
+    -- Money
     commands.add("money", "add money: sp money [amount]", function(args)
         return money.addMoney(tonumber(args[1]) or cfg.add_money_amount or 100000)
     end)
     commands.add("payloans", "pay off every loan (SkiPanel covers the cost)", function(_, reply)
         return money.payOffLoans(reply)
+    end)
+
+    -- Reputation
+    commands.add("xp", "add reputation XP: sp xp <amount>", function(args) return progress.addXP(args[1]) end)
+    commands.add("levelup", "jump to the next reputation level", function(_, reply) return progress.levelUp(reply) end)
+    commands.add("almostlevel", "stop 1 XP short of the next level", function(_, reply) return progress.almostLevel(reply) end)
+
+    -- Weather
+    commands.add("weather", "sp weather <sunny|cloudy|snow|blizzard> [hours=6]", function(args)
+        if args[1] == nil then return weather.status() end
+        local kind = weather.TYPES[args[1]:lower()]
+        if kind == nil then error("weather must be sunny, cloudy, snow or blizzard") end
+        return weather.setWeather(kind, tonumber(args[2]) or 6)
+    end)
+    commands.add("blizzard", "start a blizzard now: sp blizzard [hours=6]", function(args)
+        return weather.setWeather(weather.TYPES.blizzard, tonumber(args[1]) or 6)
+    end)
+    commands.add("temp", "sp temp <value>[F|C] [hold] | sp temp off", function(args)
+        if args[1] == nil then return weather.status() end
+        if args[1]:lower() == "off" then return weather.releaseTemperature() end
+        local number, unit = args[1]:match("^(-?[%d%.]+)%s*([CcFf]?)$")
+        number = tonumber(number)
+        if number == nil then error("temperature like 20F or -5C") end
+        local celsius = (unit == "C" or unit == "c") and number or (number - 32) * 5 / 9
+        return weather.setTemperature(celsius, (args[2] or ""):lower() == "hold")
+    end)
+
+    -- Trails
+    commands.add("trails", "sp trails <open|close|groom|ungroom>", function(args)
+        local action = (args[1] or ""):lower()
+        if action == "open" then return trails.setAllOpen(true) end
+        if action == "close" then return trails.setAllOpen(false) end
+        if action == "groom" then return trails.setAllGroomed(true) end
+        if action == "ungroom" then return trails.setAllGroomed(false) end
+        return trails.status()
+    end)
+
+    -- Staff (session-only settings)
+    commands.add("staff", "sp staff <tireless|nobreakdowns> [on|off] | xp <factor> | wages <factor>", function(args)
+        local action = (args[1] or ""):lower()
+        if action == "tireless" then return staff.tireless(onOff(args[2], true)) end
+        if action == "nobreakdowns" then return staff.noBreakdowns(onOff(args[2], true)) end
+        if action == "xp" then return staff.fastPromotions(args[2]) end
+        if action == "wages" then return staff.wageMultiplier(args[2]) end
+        return staff.status()
+    end)
+
+    -- Time
+    commands.add("speed", "sp speed <rate> [hold] | sp speed off", function(args)
+        if args[1] == nil then return time.status() end
+        if args[1]:lower() == "off" then return time.release() end
+        return time.setSpeed(args[1], (args[2] or ""):lower() == "hold")
+    end)
+
+    -- Guests
+    commands.add("guests", "sp guests | sp guests cheer [happiness] [budget]", function(args)
+        if (args[1] or ""):lower() == "cheer" then return guests.cheerUp(args[2], args[3]) end
+        return guests.status()
     end)
 
     commands.installConsole(log)

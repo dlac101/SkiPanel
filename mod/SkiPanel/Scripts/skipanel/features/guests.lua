@@ -1,0 +1,37 @@
+-- Guests. UGuestSimulationSubsystem.Guests is a reflected TArray<FGuestState> (Happiness, Budget, Needs, ...).
+-- Read live on CL9963 (2026-12-19): GetGuestCount, GuestCap, MaxGuests. Writing Happiness/Budget is untested:
+-- the guest sim runs on a worker thread and may overwrite values on its next step.
+local game = require("skipanel.game")
+
+local M = {}
+
+function M.status()
+    local g = game.require("GuestSimulationSubsystem")
+    local total, sum, budget = 0, 0, 0
+    g.Guests:ForEach(function(_, e)
+        local guest = e:get()
+        total = total + 1
+        sum = sum + guest.Happiness
+        budget = budget + guest.Budget
+    end)
+    if total == 0 then return "No guests on the mountain." end
+    return string.format("%d guests, average happiness %.2f, average budget $%d", total, sum / total, math.floor(budget / total))
+end
+
+-- Sets every current guest's happiness (and optionally adds budget). Untested; see the note above.
+function M.cheerUp(happiness, extraBudget)
+    happiness = tonumber(happiness) or 1.0
+    extraBudget = math.floor(tonumber(extraBudget) or 0)
+    local g = game.require("GuestSimulationSubsystem")
+    local n = 0
+    g.Guests:ForEach(function(_, e)
+        local guest = e:get()
+        guest.Happiness = happiness
+        if extraBudget > 0 then guest.Budget = guest.Budget + extraBudget end
+        n = n + 1
+    end)
+    return string.format("Set happiness to %g for %d guest(s)%s.", happiness, n,
+        extraBudget > 0 and string.format(" and gave each $%d", extraBudget) or "")
+end
+
+return M

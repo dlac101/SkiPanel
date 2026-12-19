@@ -24,7 +24,7 @@ because updates can move things.
 - The game is built from world subsystems: `FindFirstOf("EconomySubsystem")` etc. return the live one.
 
 ## Classes and objects (CL9963, probed 2026-12-19 in a running resort)
-Everything below was read live unless marked _untested_. Nothing has been changed in game yet.
+Everything below was read live unless marked _untested_. "Verified" means the change was made in game and checked.
 
 ### Money and loans — `UEconomySubsystem`
 - Read: `GetBalance()`, `GetTotalLoanBalance()`, property `ActiveLoans` (TArray<FActiveLoan>: Tier, OriginalPrincipal,
@@ -39,7 +39,9 @@ Everything below was read live unless marked _untested_. Nothing has been change
 
 ### XP / reputation — `UReputationSubsystem`
 - Read: `GetCurrentXP()`, `GetCurrentLevel()`, `GetXPForNextLevel()`.
-- Change (_untested_): `RequestAddXP(Amount, Source)`.
+- **Verified 2026-12-19:** `RequestAddXP(Amount, 4 /*Other*/)` adds XP at once; crossing a level is applied a moment
+  later. `GetXPForNextLevel()` is the absolute threshold (e.g. 2000, then 5000).
+- `EReputationSource`: HappinessTrickle=0, Marketing=1, Events=2, Milestones=3, Other=4.
 - `EReputationLevel`: SmallHill=0 … LegendaryResort=13 (14 levels).
 
 ### Weather — `UWeatherSubsystem`
@@ -48,16 +50,22 @@ Everything below was read live unless marked _untested_. Nothing has been change
   WindEvent). About 23 entries, roughly one per game hour.
 - The game can pin weather and temperature (`IsWeatherPinned`, `IsTemperaturePinned`, `ReleaseForcedWeather`,
   `ReleaseForcedTemperature`), but the force functions themselves are C++ only. No console command for it.
-- Plan for "start a blizzard" (_untested_): rewrite upcoming `ForecastTimeline` entries to Blizzard/Snowing, and
-  write `CurrentBaseTemperature` for temperature.
+- **Verified 2026-12-19:** the weather follows `ForecastTimeline`: when a slot's `StartGameHour` passes, the weather
+  becomes that slot's `Weather`. Editing upcoming slots works (Blizzard arrived on schedule), and setting the next
+  slot's `StartGameHour` to now + 0.02 makes the change happen at once (tested Sunny, then Blizzard).
+- **Verified 2026-12-19:** writing `CurrentBaseTemperature` applies at once, then drifts back toward the game's target
+  (about 0.35 °C per 0.05 game hours), so holding a temperature means re-applying it.
 - `EWeatherType`: Sunny=0, Cloudy=1, Snowing=2, Blizzard=3. `EWindEvent`: None, Chinook, PostFrontal.
 
 ### Trails and grooming — `UTrailMapSubsystem`, `UGroomingSubsystem`
 - Read: property `RegisteredTrails` (TMap<int32, FTrailInfo>: DisplayName, bIsGroomed, bManuallyDisabled, Length,
   OpenHour, CloseHour, …). 9 trails in the test resort.
-- Change (_untested_): `SetTrailGroomed(TrailId, bGroomed)`, `SetTrailDisabled(TrailId, bDisabled)`,
-  `SetTrailHours(TrailId, Open, Close)`. Unknown whether `SetTrailGroomed` also refreshes the groomed snow surface
-  (that lives in GPU textures in `USnowSimulationSubsystem`, e.g. `GroomFreshnessRT`).
+- **Verified 2026-12-19:** `SetTrailDisabled(TrailId, bool)` closes/opens at once; `SetTrailGroomed(TrailId, bool)` flips
+  `bIsGroomed` at once. Unknown whether that flag grooms the snow surface (in GPU textures in
+  `USnowSimulationSubsystem`, e.g. `GroomFreshnessRT`) or is only the "kept groomed" marking.
+- No scriptable instant groom: no groom paint mode (`EPaintMode` has none), the shed's "Groom now" is a UI handler
+  (`UShedTrailRowHandler:OnGroomNow`) that only exists while the shed panel is open. Snowcat sheds keep their own
+  trail lists (game changelog). Instant grooming would need a native (C++) hook.
 
 ### Snow — `USnowSimulationSubsystem`
 - No reflected function to add snow. Snow comes from the weather sim, so snowfall = forcing Snowing/Blizzard.
@@ -68,16 +76,25 @@ Everything below was read live unless marked _untested_. Nothing has been change
 - The roster is not a reflected property; only `GetRoster()` / `GetStaffByRole(Role)` (UFunction arrays). Reading
   those crashed UE4SS 3 in Manor Lords; must test carefully in UE4SS 4.
 - Change (_untested_): `BP_RequestPromoteStaff(StaffId, Trait)`, `HireFromPool(StaffId)`, `BP_RequestHurryStaff`.
+- Tuning lives in `Settings` = `/Game/Data/DA_StaffSettings` (`UStaffSettingsDataAsset`), all writable. Read live:
+  BaseStaminaDecayPerHour 3.33, EventHandlingExtraDecayPerHour 10, HurryingExtraDecayPerHour 25,
+  XPPerWorkingHour 6, BasePromotionXP 2000, GroomerBreakdownBaseChance 0.03 (+0.05 snowing), RoleConfigs base
+  wages Ski Patrol 200, Liftie 120, Groomer 180, Maintenance 175. Edits are session-only (not saved); whether the
+  sim caches values is _untested_.
 - `EStaffRole`: SkiPatrol=0, Liftie=1, Groomer=2, Maintenance=3.
 
 ### Guests — `UGuestSimulationSubsystem`
+- Happiness is 0–1 (average 0.77 live); `Budget` in dollars (average about $742).
 - Read: `GetGuestCount()` (70), `GuestCap` (500), `MaxGuests` (15000), property `Guests` (TArray<FGuestState>),
   `TryGetAverageHappiness`. `FGuestNeeds`: Skiing, Apres, Rest, Hunger, Warmth, Shopping, Freestyle.
 - CVar `SkiResortSimulator.Guests.TargetOverride` forces the concurrent guest target (-1 = off).
 
 ### Time — `UTimeSubsystem`
 - Read: `GetTimeRate()`, `GetCurrentMonth()`, `GetDayOfMonth()`, `GetDaysPerMonth()`, `GetTotalGameHoursElapsed()`.
-- Change (_untested_): `SetTimeRate(Rate)`, `SetTimeRateLocked`, `PauseTime()`, `ResumeTime()`.
+- **Verified 2026-12-19:** `SetTimeRate(20)` ran the game at 20x, but the game dropped back to 1x by itself after
+  about 10 real seconds (twice, near weather changes). `GetTimeRate`/`GetAchievedRate` sometimes read 0 while the
+  game runs normally, so they aren't a reliable speed readout. Never change speed unless the player asks.
+- Change (_untested_): `SetTimeRateLocked`, `PauseTime()`, `ResumeTime()`.
 - The game already has "Skip to winter" (`UCalendarSubsystem.OnJumpedToWinter`).
 
 ### Achievements, cheats and the modded flag

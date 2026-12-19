@@ -22,13 +22,23 @@ See [docs/PLAN.md](docs/PLAN.md) for features, phases and decisions.
    (set `HotReloadKey = HOME` in `ue4ss\UE4SS-settings.ini`; the default Ctrl+R clashes with the game).
    Until the panel exists, SkiPanel's output appears only in the UE4SS console window and `ue4ss\UE4SS.log`.
 
-## Use (phase 1)
-| Key / console | Does |
-| --- | --- |
-| **Ctrl+Insert** / `sp money [amount]` | Add money (default `add_money_amount`, $100,000) |
-| **Shift+Insert** / `sp payloans` | Pay off every loan; SkiPanel adds the money first, so it's free |
-| `sp status` | Balance and loans |
-| `sp help` | List commands |
+## Use (phases 1–2)
+| Key / console | Does | Tested in game |
+| --- | --- | --- |
+| **Ctrl+Insert** / `sp money [amount]` | Add money (default `add_money_amount`, $100,000) | Yes |
+| **Shift+Insert** / `sp payloans` | Pay off every loan; SkiPanel adds the money first, so it's free | Calls yes, command no |
+| `sp xp <n>` / `sp levelup` / `sp almostlevel` | Reputation XP, next level, or 1 XP short of it | Calls yes, command no |
+| `sp weather <sunny\|cloudy\|snow\|blizzard> [hours]`, `sp blizzard [hours]` | Change the weather now, for N game hours (default 6) | Calls yes, command no |
+| `sp temp <20F\|-5C> [hold]`, `sp temp off` | Set the temperature, optionally holding it | Write yes, hold no |
+| `sp trails <open\|close\|groom\|ungroom>` | All trails at once (bowls can't be groomed) | Open/close/flag yes |
+| `sp staff tireless\|nobreakdowns [on\|off]`, `sp staff xp <x>`, `sp staff wages <x>` | Session-only staff tuning | No |
+| `sp speed <rate> [hold]`, `sp speed off` | Game speed beyond the normal presets | Rate yes, hold no |
+| `sp guests`, `sp guests cheer [happiness 0-1] [budget]` | Guest stats, cheer everyone up | Read only |
+| `sp status` | Everything at a glance | Yes |
+| `sp help` | List commands | Yes |
+
+"Calls yes" means the underlying game call was tested live; the `sp` command wrapper hasn't been run yet.
+Instant grooming isn't possible from Lua (see `docs/NOTES.md`); `groom` only marks trails groomed.
 
 Open the Unreal console with **~** (or F10) to type `sp` commands. Hotkeys live in `config.lua` → `hotkeys`.
 
