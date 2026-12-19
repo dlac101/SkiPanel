@@ -22,6 +22,16 @@ See [docs/PLAN.md](docs/PLAN.md) for features, phases and decisions.
    (set `HotReloadKey = HOME` in `ue4ss\UE4SS-settings.ini`; the default Ctrl+R clashes with the game).
    Until the panel exists, SkiPanel's output appears only in the UE4SS console window and `ue4ss\UE4SS.log`.
 
+## Use (phase 1)
+| Key / console | Does |
+| --- | --- |
+| **Ctrl+Insert** / `sp money [amount]` | Add money (default `add_money_amount`, $100,000) |
+| **Shift+Insert** / `sp payloans` | Pay off every loan; SkiPanel adds the money first, so it's free |
+| `sp status` | Balance and loans |
+| `sp help` | List commands |
+
+Open the Unreal console with **~** (or F10) to type `sp` commands. Hotkeys live in `config.lua` → `hotkeys`.
+
 ## Rules this code follows
 Carried over from MobsPanel (Manor Lords), where each one was learned from a crash:
 - Only game-thread timers (`LoopInGameThreadWithDelay` / `ExecuteInGameThreadWithDelay`). Never `LoopAsync` / `ExecuteWithDelay`.

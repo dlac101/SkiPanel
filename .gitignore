@@ -7,6 +7,9 @@ ObjectDump*/
 Mods/shared/types/
 dumps/
 
+# Dev bridge exchange files
+mod/SkiPanel/bridge/
+
 # Editors and OS
 .vscode/
 .idea/

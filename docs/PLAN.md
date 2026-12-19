@@ -39,6 +39,12 @@ A live, in-game panel (no restart, no save editing) for cheats and resort tools.
 4. **Hardening.** Game build check (the game's build is in `Modkit\ModkitRelease.txt`, e.g. CL9963), `mod.ini` for
    Z's Mod Manager, self-test command, crash-safe guards.
 
+## Phase 0 result (2026-12-19)
+Done: dev bridge, Lua types, live read of every system. See `docs/NOTES.md`. Every feature has a candidate route;
+the riskiest are the staff roster (UFunction arrays), forcing weather (forecast rewrite), and marking a resort modded.
+
 ## Open items
+- Achievements: a UE4SS-only mod probably doesn't trip the game's modded flag. Decide whether SkiPanel should set
+  it anyway (needs a save-time hook) or only warn.
 - The `ModMenu` UMG library MobsPanel used is not in its repo. Find it again or write a small builder of our own.
 - Check Z's Mod Manager `mod.ini` format before adding one.
