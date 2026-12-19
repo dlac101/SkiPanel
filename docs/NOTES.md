@@ -55,6 +55,8 @@ Everything below was read live unless marked _untested_. "Verified" means the ch
   slot's `StartGameHour` to now + 0.02 makes the change happen at once (tested Sunny, then Blizzard).
 - **Verified 2026-12-19:** writing `CurrentBaseTemperature` applies at once, then drifts back toward the game's target
   (about 0.35 °C per 0.05 game hours), so holding a temperature means re-applying it.
+- **Verified 2026-12-19:** "Snowing" falls as rain when it's warm (seen at 42°F in May); with the temperature held at
+  10°F the same weather falls as snow. So snow on demand needs both the weather and a cold temperature.
 - `EWeatherType`: Sunny=0, Cloudy=1, Snowing=2, Blizzard=3. `EWindEvent`: None, Chinook, PostFrontal.
 
 ### Trails and grooming — `UTrailMapSubsystem`, `UGroomingSubsystem`
