@@ -39,8 +39,9 @@
 - `sp money set <n>`, `sp money freeze [on|off]` (money.lua); `sp snow [start|stop] | free | boost` (new
   snow.lua, live group `snow`); `sp staff rest <x>|off`, `sp staff perbuilding <x>|off`; `sp guests rich [x]`.
 - Plugin: live value "Snowmaking"; toggle presets Freeze money, Free snowmaking, Snowmaking x10, Staff rest x10,
-  Staff per building x2. Installed, but **not placed on the profile yet**: free slots are row 3 col 7 and row 4
-  cols 4–7; ask the user where they go (the rows are colour-coded by group).
+  Staff per building x2. Installed. On the profile (user chose the free slots; icons keep their group's colour):
+  Staff rest x10 at row 3 col 7; Freeze money (green), Make snow, Free snow, Snow x10 (blue) at row 4 cols 4–7.
+  The XL is now full; per building and the snowmaking live value aren't placed.
 - Checked offline: all Lua parses; a wasm Lua test with stubbed objects covers set/freeze (refund, rising floor,
   unfreeze), snow start/free/boost/restore and new snowblowers, rest, per building, rich guests. `bun test`, tsc ok.
 - In game they need a SkiPanel reload first (drops held temperature/speed; tell the user). Then test with the user:

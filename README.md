@@ -39,8 +39,8 @@ never Lua). Keys work with the game in the background, and the last column shows
 | --- | --- | --- |
 | 1 (green) | +$100K, +$1M, Pay loans, +1000 XP, Level up, Almost level | Balance and loans; level and XP |
 | 2 (blue) | Sunny, Cloudy, Snow, Blizzard (6 game hours), Hold 10°F ⏻, Hold 35°F ⏻, Temp normal | Weather, °F, next change |
-| 3 (orange) | Open trails, Close trails, Mark groomed, Tireless staff ⏻, No breakdowns ⏻, Staff XP x10 ⏻ | Trails open/closed/groomed |
-| 4 (purple) | Speed 20x (held) ⏻, Speed normal, Cheer guests | Guests and happiness |
+| 3 (orange) | Open trails, Close trails, Mark groomed, Tireless staff ⏻, No breakdowns ⏻, Staff XP x10 ⏻, Staff rest x10 ⏻ | Trails open/closed/groomed |
+| 4 (purple) | Speed 20x (held) ⏻, Speed normal, Cheer guests, then in their group's colour: Freeze money ⏻ (green), Make snow, Free snow ⏻, Snow x10 ⏻ (blue) | Guests and happiness |
 
 ⏻ = toggle: the key gets a coloured frame and a white dot while that is on in the game, and a press turns it off again.
 A key flashes a tick when SkiPanel ran the command and a warning triangle when it failed or the game isn't running.
@@ -48,9 +48,8 @@ Live keys say "SkiPanel offline" when the game (or SkiPanel) isn't running and "
 
 The plugin has three key types, set up in each key's settings: **SkiPanel command** (any `sp` command, e.g.
 `money 100000`), **SkiPanel live value** (pick what to show, optionally a command on press) and **SkiPanel toggle**
-(presets, or "On while" + on/off commands, e.g. `weather.heldF=10`, `temp 10F hold`, `temp off`). Presets not on
-the profile yet: Freeze money, Free snowmaking, Snowmaking x10, Staff rest x10, Staff per building x2; live value
-"Snowmaking" shows snowblowers running.
+(presets, or "On while" + on/off commands, e.g. `weather.heldF=10`, `temp 10F hold`, `temp off`). Not on the
+profile (no room): the "Staff per building x2" toggle preset and the "Snowmaking" live value.
 
 Fallback: the keyboard version of the profile is kept as **Ski-E-O (keys)** (not auto-switching). Its keys send
 Ctrl/Shift/Alt + F13–F22, which SkiPanel still binds (`hotkeys` in `config.lua`); they only work while the game has
