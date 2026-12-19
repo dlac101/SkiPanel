@@ -1,0 +1,14 @@
+# UE4SS output and dumps (large, regenerated per game build)
+UE4SS.log
+*.log
+CXXHeaderDump/
+UHTHeaderDump/
+ObjectDump*/
+Mods/shared/types/
+dumps/
+
+# Editors and OS
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
