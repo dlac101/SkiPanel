@@ -212,4 +212,11 @@
   clearance); EstimateClearingCostInRadius(center, r); ClearObstaclesAlongLine(a, b, halfWidth, bRecordExpense);
   ClearObstaclesAlongCorridor(path, halfWidths, bRecordExpense, bClearTreeCanopies); ClearObstaclesInBox(...).
   Read only so far: all 15 new lights' line to the trail is blocked; 34 trees in strips from 3 m behind each light
-  to 10 m in front, 12 m wide; clearing estimate $580. Clearing not tried; asked the user.
+  to 10 m in front, 12 m wide; clearing estimate $580.
+- **Cleared 2026-12-19 (user approved):** ClearObstaclesAlongCorridor({3 m behind, 10 m ahead}, {600, 600},
+  bRecordExpense true, canopies true) per light: all 34 trees gone, every line open (DoesSegmentIntersectTrees
+  false), estimate $0 after. No charge visible in the balance.
+- Built in: `sp lights place` now clears the same strip in front of each new light (to gap + 3 m);
+  `sp lights clear <trail>` clears toward the nearest trail point for every Tower Light within 15 m of the edge,
+  the player's own too. Both are offline syntax-checked only; not yet run in game (needs a reload). Don't run
+  `clear frosty` without asking: one of the user's own towers (gap 12.3 m) is in range.

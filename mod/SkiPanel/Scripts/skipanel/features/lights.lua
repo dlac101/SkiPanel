@@ -223,7 +223,7 @@ function M.plan(curves, sources, siteOk, radius)
                     local dx, dy = target.x - x, target.y - y
                     if dx * dx + dy * dy <= r2 and clearOfTrail(x, y) then
                         local frontier, n = score(x, y)
-                        candidates[#candidates + 1] = { x = x, y = y, s = st.s, n = n, frontier = frontier,
+                        candidates[#candidates + 1] = { x = x, y = y, s = st.s, n = n, frontier = frontier, gap = off - st.half,
                             yaw = math.deg(math.atan(-st.ny * side, -st.nx * side)) }
                     end
                 end
@@ -242,7 +242,7 @@ function M.plan(curves, sources, siteOk, radius)
             target.skip = true
             skipped = skipped + 1
         else
-            sites[#sites + 1] = { x = chosen.x, y = chosen.y, yaw = chosen.yaw, along = chosen.s }
+            sites[#sites + 1] = { x = chosen.x, y = chosen.y, yaw = chosen.yaw, along = chosen.s, gap = chosen.gap }
             for _, p in ipairs(samples) do
                 local dx, dy = p.x - chosen.x, p.y - chosen.y
                 if dx * dx + dy * dy <= r2 then p.lit = true end
@@ -368,6 +368,42 @@ local function siteChecker()
     return ok, function(x, y) return ground[x .. "," .. y] end, reasons
 end
 
+-- Trees between a light and its trail. Verified live 2026-12-19 on the 15 Frosty Lane lights: trees blocked
+-- every light's line to the trail (34 in all); UObstacleDataManager:ClearObstaclesAlongCorridor(path,
+-- halfWidths, bRecordExpense, bClearTreeCanopies) over a strip from 3 m behind each light to 3 m past the trail
+-- edge, 6 m either side, removed them all (DoesSegmentIntersectTrees then false). The game's estimate was $580
+-- for the 34; no charge showed in the balance. Felled trees can't be put back, only new ones planted.
+M.CLEAR_BEHIND_CM = 300
+M.CLEAR_PAST_EDGE_CM = 300
+M.CLEAR_HALF_CM = 600
+
+-- Trees in the strip from CLEAR_BEHIND behind (x, y) to `reach` ahead along (fx, fy), CLEAR_HALF either side.
+local function treesInStrip(om, x, y, z, fx, fy, reach)
+    local n = 0
+    local mid = (reach - M.CLEAR_BEHIND_CM) / 2
+    local radius = math.sqrt(((reach + M.CLEAR_BEHIND_CM) / 2) ^ 2 + M.CLEAR_HALF_CM ^ 2) + 100
+    for _, item in ipairs(om:GetObstaclesInRadius({ X = x + fx * mid, Y = y + fy * mid, Z = z }, radius) or {}) do
+        local o = item.get and item:get() or item
+        local dx, dy = o.Location.X - x, o.Location.Y - y
+        local along, across = dx * fx + dy * fy, -dx * fy + dy * fx
+        if along >= -M.CLEAR_BEHIND_CM and along <= reach and math.abs(across) <= M.CLEAR_HALF_CM then n = n + 1 end
+    end
+    return n
+end
+
+-- Clears trees (and canopies) between a light at (x, y, z) facing yawDeg and a point `reach` cm ahead.
+-- Returns the number of trees removed.
+local function clearInFront(om, x, y, z, yawDeg, reach)
+    local fx, fy = math.cos(math.rad(yawDeg)), math.sin(math.rad(yawDeg))
+    local before = treesInStrip(om, x, y, z, fx, fy, reach)
+    if before == 0 then return 0 end
+    om:ClearObstaclesAlongCorridor(
+        { { X = x - fx * M.CLEAR_BEHIND_CM, Y = y - fy * M.CLEAR_BEHIND_CM, Z = z },
+          { X = x + fx * reach, Y = y + fy * reach, Z = z } },
+        { M.CLEAR_HALF_CM, M.CLEAR_HALF_CM }, true, true)
+    return before - treesInStrip(om, x, y, z, fx, fy, reach)
+end
+
 local function planFor(query)
     local trail = findTrail(query)
     local ok, groundAt, reasons = siteChecker()
@@ -408,7 +444,8 @@ function M.place(query)
     local cls = StaticFindObject(M.TOWER_CLASS)
     local pc = FindFirstOf("PlayerController")
     if cls == nil or not cls:IsValid() then error("Tower Light class not found") end
-    local placed, failed = 0, 0
+    local om = game.get("ObstacleDataManager")
+    local placed, failed, felled = 0, 0, 0
     for _, s in ipairs(plan.sites) do
         local ok = pcall(function()
             local half = math.rad(s.yaw) / 2
@@ -420,12 +457,57 @@ function M.place(query)
             actor:FinalizePlacement() -- returns nothing; check the result instead
             if not actor:IsValid() or actor.bIsPreview then error("not finalized") end
         end)
-        if ok then placed = placed + 1 else failed = failed + 1 end
+        if ok then
+            placed = placed + 1
+            if om ~= nil then
+                local okClear, n = pcall(clearInFront, om, s.x, s.y, plan.groundAt(s.x, s.y), s.yaw,
+                    (s.gap or 700) + M.CLEAR_PAST_EDGE_CM)
+                if okClear then felled = felled + n end
+            end
+        else
+            failed = failed + 1
+        end
     end
     cache = nil
     local after = M.coverage(M.curves(plan.trail.info), M.sources())
-    return string.format("Placed %d free Tower Light(s) along %s%s. Lit now %.0f%%.", placed, plan.trail.name,
-        failed > 0 and string.format(" (%d failed)", failed) or "", after * 100)
+    return string.format("Placed %d free Tower Light(s) along %s%s and cleared %d tree(s) in front of them. Lit now %.0f%%.",
+        placed, plan.trail.name, failed > 0 and string.format(" (%d failed)", failed) or "", felled, after * 100)
+end
+
+-- sp lights clear <trail>: clears trees between the trail and every Tower Light standing within CLEAR_NEAR_CM of
+-- its edge (yours too), toward the nearest point of the trail.
+M.CLEAR_NEAR_CM = 1500
+function M.clear(query)
+    if query == nil or query == "" then error("which trail? e.g. sp lights clear frosty") end
+    local trail = findTrail(query)
+    local om = game.require("ObstacleDataManager")
+    local pts = {}
+    for _, c in ipairs(M.curves(trail.info)) do
+        local steps = math.max(1, math.ceil(c.len / 200))
+        for i = 0, steps do
+            local x, y = point(c, i / steps)
+            pts[#pts + 1] = { x, y, c.w / 2 }
+        end
+    end
+    local lightsN, felled = 0, 0
+    game.require("PlaceableRegistrySubsystem").Buildings:ForEach(function(_, e)
+        local b = e:get()
+        if b ~= nil and b:IsValid() and b:GetClass():GetFName():ToString() == "BP_TowerLight_C" then
+            local p = b:K2_GetActorLocation()
+            local best, bx, by, bh = math.huge
+            for _, q in ipairs(pts) do
+                local d = (q[1] - p.X) ^ 2 + (q[2] - p.Y) ^ 2
+                if d < best then best, bx, by, bh = d, q[1], q[2], q[3] end
+            end
+            local gap = math.sqrt(best) - bh
+            if gap >= 0 and gap <= M.CLEAR_NEAR_CM then
+                lightsN = lightsN + 1
+                local yaw = math.deg(math.atan(by - p.Y, bx - p.X))
+                felled = felled + clearInFront(om, p.X, p.Y, p.Z, yaw, gap + M.CLEAR_PAST_EDGE_CM)
+            end
+        end
+    end)
+    return string.format("%s: cleared %d tree(s) in front of %d Tower Light(s) by the trail.", trail.name, felled, lightsN)
 end
 
 -- sp lights: every trail's lit share, least lit first; with a name or id, just that trail.
