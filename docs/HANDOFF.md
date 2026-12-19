@@ -121,6 +121,9 @@
   false; it worked with root:SetMobility(2), rotate, SetMobility(0) -> yaw -130.8. Tower Lights run 7:00-24:00.
   Camera: BP_SkiResortCameraPawn_C; the camera sits at the pawn and uses the controller's rotation, so
   pawn:K2_SetActorLocation(target - viewDir * 150 m, false, {}, true) centres a target (stays put).
+  Distance: the user's own towers sit mostly 2-4 m outside the trail edge (one on the edge, one inside Lucky
+  Refuge). The test light at 10 m looked too far to the user; moved 8 m along its aim to 2.0 m (-6142, 47623,
+  21936; slope 3.0°), which the user asked for. Use ~2 m outside the edge for placement.
   Still unknown: survives save + load; bulldoze/refund works (refund of a free light would pay $820).
 - Earlier: no reflected "place building at location" call. The build tool (UPlacementManagerComponent,
   UBuildDockComponent:OnPaletteItemSelected, APlaceableActor:FinalizePlacement) is mostly native. Next step is a
