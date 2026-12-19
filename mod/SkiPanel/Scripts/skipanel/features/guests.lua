@@ -33,7 +33,57 @@ function M.state(happinessEvery)
         lastHappiness = total > 0 and sum / total or nil
         lastHappinessAt = now
     end
-    return { count = g:GetGuestCount(), happiness = lastHappiness }
+    local okT, target = pcall(game.getCVar, "SkiResortSimulator.Guests.TargetOverride")
+    local okP, powder = pcall(game.getCVar, "SkiResortSimulator.Guests.PowderDayStrengthOverride")
+    return {
+        count = g:GetGuestCount(),
+        happiness = lastHappiness,
+        target = okT and target >= 0 and math.floor(target) or nil,
+        powder = okP and powder >= 0 and powder or nil,
+    }
+end
+
+-- The game's own console variables for guests (found in the exe; both read -1 = off on CL9963):
+--   SkiResortSimulator.Guests.PowderDayStrengthOverride (0-1) forces today's powder-day rush.
+--   SkiResortSimulator.Guests.TargetOverride forces the concurrent guest target.
+-- Setting them is untested. CVars aren't saved; they reset when the game restarts.
+local CVAR_POWDER = "SkiResortSimulator.Guests.PowderDayStrengthOverride"
+local CVAR_TARGET = "SkiResortSimulator.Guests.TargetOverride"
+local originalCap = nil -- GuestCap before SkiPanel raised it for a bigger target
+
+-- Powder day: strength 0-1 (default 1, a full rush); "off" hands it back to the game.
+function M.powderDay(strength)
+    if strength == nil then strength = 1 end
+    if strength == "off" then
+        game.setCVar(CVAR_POWDER, -1)
+        return "Powder day back to the game's own forecast."
+    end
+    strength = tonumber(strength)
+    if strength == nil or strength < 0 or strength > 1 then error("strength must be between 0 and 1 (or off)") end
+    local now = game.setCVar(CVAR_POWDER, strength)
+    return string.format("Powder day forced at %.0f%% strength (the game reads %g).", strength * 100, now)
+end
+
+-- More guests: forces the number of guests the resort aims for at once. Without a number it uses twice
+-- the reputation level's base population. Raises GuestCap too when the target is above it (put back on off).
+function M.target(count)
+    local g = game.require("GuestSimulationSubsystem")
+    if count == "off" then
+        game.setCVar(CVAR_TARGET, -1)
+        if originalCap ~= nil then g.GuestCap = originalCap; originalCap = nil end
+        return "Guest numbers back to normal."
+    end
+    count = count and math.floor(tonumber(count) or -1)
+        or 2 * game.require("ReputationSubsystem"):GetBaseGuestPopulation()
+    if count < 1 or count > g.MaxGuests then error("count must be between 1 and " .. g.MaxGuests .. " (or off)") end
+    local raised = ""
+    if count > g.GuestCap then
+        if originalCap == nil then originalCap = g.GuestCap end
+        g.GuestCap = count
+        raised = string.format(" Guest cap raised from %d.", originalCap)
+    end
+    game.setCVar(CVAR_TARGET, count)
+    return string.format("Aiming for %d guests at once (now %d).%s", count, g:GetGuestCount(), raised)
 end
 
 -- Gives every guest on the mountain at least `factor` times the budget they arrived with (InitialBudget),

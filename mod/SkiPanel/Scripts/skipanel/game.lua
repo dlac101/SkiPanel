@@ -29,6 +29,29 @@ function M.require(className)
     return obj
 end
 
+-- Console variables (the game's own CVars, e.g. SkiResortSimulator.Guests.TargetOverride), through
+-- UKismetSystemLibrary. Reading verified live on CL9963 (2026-12-19); setting goes through
+-- ExecuteConsoleCommand, like typing "<name> <value>" in the Unreal console.
+local kismetCache = nil
+local function kismet()
+    if valid(kismetCache) then return kismetCache end
+    local ksl = StaticFindObject("/Script/Engine.Default__KismetSystemLibrary")
+    if not valid(ksl) then error("KismetSystemLibrary not found") end
+    kismetCache = ksl
+    return ksl
+end
+
+function M.getCVar(name)
+    return kismet():GetConsoleVariableFloatValue(name)
+end
+
+function M.setCVar(name, value)
+    local pc = FindFirstOf("PlayerController")
+    if not valid(pc) then error("no player controller (is a resort loaded?)") end
+    kismet():ExecuteConsoleCommand(pc, name .. " " .. tostring(value), pc)
+    return M.getCVar(name)
+end
+
 function M.formatMoney(amount)
     local s = tostring(math.floor(math.abs(amount)))
     local withCommas = s:reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", "")

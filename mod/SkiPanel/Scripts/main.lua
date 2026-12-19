@@ -39,6 +39,7 @@ local okCmd, errCmd = pcall(function()
     local time = require("skipanel.features.time")
     local guests = require("skipanel.features.guests")
     local snow = require("skipanel.features.snow")
+    local marketing = require("skipanel.features.marketing")
 
     local function onOff(word, default)
         if word == nil then return default end
@@ -50,7 +51,8 @@ local okCmd, errCmd = pcall(function()
 
     commands.add("status", "everything at a glance", function()
         local lines = {}
-        for _, f in ipairs({ money.status, progress.status, weather.status, trails.status, snow.status, time.status, guests.status }) do
+        for _, f in ipairs({ money.status, progress.status, weather.status, trails.status, snow.status, time.status,
+            guests.status, marketing.ticketStatus }) do
             local ok, msg = pcall(f)
             lines[#lines + 1] = ok and msg or ("? " .. tostring(msg))
         end
@@ -134,10 +136,28 @@ local okCmd, errCmd = pcall(function()
     end)
 
     -- Guests
-    commands.add("guests", "sp guests | cheer [happiness] [budget] | rich [factor=3]", function(args)
-        if (args[1] or ""):lower() == "cheer" then return guests.cheerUp(args[2], args[3]) end
-        if (args[1] or ""):lower() == "rich" then return guests.rich(args[2]) end
+    commands.add("guests", "sp guests | cheer [happiness] [budget] | rich [factor=3] | more [count]|off", function(args)
+        local action = (args[1] or ""):lower()
+        if action == "cheer" then return guests.cheerUp(args[2], args[3]) end
+        if action == "rich" then return guests.rich(args[2]) end
+        if action == "more" then return guests.target(args[2] and args[2]:lower() or nil) end
         return guests.status()
+    end)
+
+    commands.add("powderday", "force a powder-day rush: sp powderday [strength 0-1] | off", function(args)
+        return guests.powderDay(args[1] and args[1]:lower() or nil)
+    end)
+
+    -- Marketing and tickets
+    commands.add("campaign", "sp campaign [list] | <number|name> (free) | extend [hours=24]", function(args)
+        local action = (args[1] or ""):lower()
+        if action == "" or action == "list" then return marketing.listCampaigns() end
+        if action == "extend" then return marketing.extend(args[2]) end
+        return marketing.launch(args[1])
+    end)
+    commands.add("tickets", "sp tickets [price|max|neutral] [day|half|night]", function(args, reply)
+        if args[1] == nil then return marketing.ticketStatus() end
+        return marketing.setTicketPrice(args[1]:lower(), args[2], reply)
     end)
 
     commands.installConsole(log)
@@ -165,6 +185,7 @@ local okCmd, errCmd = pcall(function()
                 weather = weather.state,
                 trails = trails.state,
                 snow = snow.state,
+                marketing = marketing.state,
                 staff = staff.state,
                 speed = time.state,
                 guests = guests.state,
