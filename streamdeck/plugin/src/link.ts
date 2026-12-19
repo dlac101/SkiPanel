@@ -18,7 +18,7 @@ export type GameState = {
 	money?: { balance: number; loans: number; loanTotal: number; frozen?: boolean };
 	progress?: { level: number; name: string; xp: number; next: number; max: boolean };
 	weather?: { type: number; name: string; tempC: number; tempF: number; nextChange: number; heldF?: number; auto?: boolean };
-	trails?: { total: number; open: number; closed: number; groomed: number };
+	trails?: { total: number; open: number; closed: number; groomed: number; daylight?: boolean; limited?: number };
 	snow?: { count: number; blowing: number; free: boolean; boost: number };
 	staff?: { tireless: boolean; noBreakdowns: boolean; xpFactor: number; restFactor?: number; perBuilding?: number };
 	speed?: { paused: boolean; heldRate?: number };

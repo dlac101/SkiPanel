@@ -6,11 +6,14 @@
 -- id, the GameEngine object's address, which is new every time the game starts. A reload in the same run uses
 -- the file; after a game restart SkiPanel's changes are gone from the game anyway, so an old file is ignored
 -- and replaced. Each feature module keeps its remembered values in its own section: saved.get("staff").
+-- saved.lasting(name) is for values that belong to the player's save rather than to this game run (trail
+-- hours SkiPanel wrote with SetTrailHours): those sections are kept across game restarts.
 -- Game speed holds are not kept: SkiPanel only changes speed when the player asks.
 local M = {}
 
 local path, tmpPath = nil, nil
 local sections = {}
+local lastingSections = {}
 local runId = nil
 
 -- This game run's id, or nil before the engine exists.
@@ -71,7 +74,7 @@ end
 -- Call before any feature module asks for its section.
 function M.open(dir)
     path, tmpPath = dir .. "/saved.lua", dir .. "/saved.lua.tmp"
-    sections, runId = {}, currentRun()
+    sections, lastingSections, runId = {}, {}, currentRun()
     local f = io.open(path, "rb")
     if not f then return false end
     local text = f:read("a")
@@ -79,7 +82,9 @@ function M.open(dir)
     local chunk = load(text, "saved.lua", "t", {})
     if chunk == nil then return false end
     local ok, data = pcall(chunk)
-    if not ok or type(data) ~= "table" or type(data.sections) ~= "table" then return false end
+    if not ok or type(data) ~= "table" then return false end
+    if type(data.lasting) == "table" then lastingSections = data.lasting end
+    if type(data.sections) ~= "table" then return false end
     if runId == nil or data.run ~= runId then return false end
     sections = data.sections
     return true
@@ -91,6 +96,16 @@ function M.get(name)
     if type(section) ~= "table" then
         section = {}
         sections[name] = section
+    end
+    return section
+end
+
+-- Remembered values that survive game restarts too (see the top of this file).
+function M.lasting(name)
+    local section = lastingSections[name]
+    if type(section) ~= "table" then
+        section = {}
+        lastingSections[name] = section
     end
     return section
 end
@@ -109,11 +124,11 @@ end
 function M.save()
     if path == nil then return false end
     runId = runId or currentRun()
-    if runId == nil then return false end
     local ok = pcall(function()
         local f = assert(io.open(tmpPath, "wb"))
         f:write("-- SkiPanel: remembered across reloads (see Scripts/skipanel/saved.lua). Safe to delete.\nreturn ")
-        f:write(M.encode({ run = runId, sections = sections }))
+        -- Without a run id (no engine yet) the run sections can't be matched later, so only lasting ones count.
+        f:write(M.encode({ run = runId, sections = runId and sections or {}, lasting = lastingSections }))
         f:write("\n")
         f:close()
         os.remove(path)

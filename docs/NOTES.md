@@ -70,7 +70,10 @@ Everything below was read live unless marked _untested_. "Verified" means the ch
 
 ### Trails and grooming — `UTrailMapSubsystem`, `UGroomingSubsystem`
 - Read: property `RegisteredTrails` (TMap<int32, FTrailInfo>: DisplayName, bIsGroomed, bManuallyDisabled, Length,
-  OpenHour, CloseHour, …). 9 trails in the test resort.
+  OpenHour, CloseHour, bNightSkiing, SeasonFromMonth/ToMonth, …). 9 trails in the test resort; 31 in the user's.
+  `SetTrailHours(TrailId, OpenHour, CloseHour)` exists (used by daylight trails). Darkness: `UTimeSubsystem`
+  GetSunsetHour / GetSunriseHour (16.96 / 7.04 in game month of 2026-12-19), IsDark, IsNoticeablyDark; guests carry
+  `bOnDarkTrail` and `DarkExposure`, and complaint `TooDark` = 49.
 - **Verified 2026-12-19:** `SetTrailDisabled(TrailId, bool)` closes/opens at once; `SetTrailGroomed(TrailId, bool)` flips
   `bIsGroomed` at once. Unknown whether that flag grooms the snow surface (in GPU textures in
   `USnowSimulationSubsystem`, e.g. `GroomFreshnessRT`) or is only the "kept groomed" marking.

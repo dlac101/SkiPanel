@@ -44,7 +44,7 @@ export function title(display: Display, state: GameState | undefined): string {
 		case "trails": {
 			const t = state.trails;
 			if (!t) return "Trails\n?";
-			return `${t.open} open\n${t.closed} closed\n${t.groomed} groomed`;
+			return `${t.open} open\n${t.closed} closed\n${t.groomed} groomed${t.daylight ? "\ndaylight" : ""}`;
 		}
 		case "snow": {
 			const s = state.snow;

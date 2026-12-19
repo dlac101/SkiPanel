@@ -29,6 +29,8 @@ test("titles", () => {
 	expect(title("money", base({ money: { balance: 2000, loans: 0, loanTotal: 0, frozen: true } }))).toBe("$2,000\nfrozen");
 	expect(title("snow", base({ snow: { count: 2, blowing: 1, free: true, boost: 10 } }))).toBe("1/2\nblowing\nfree x10");
 	expect(title("snow", base({ snow: { count: 0, blowing: 0, free: false, boost: 1 } }))).toBe("No snow-\nblowers");
+	expect(title("trails", base({ trails: { total: 31, open: 29, closed: 2, groomed: 5, daylight: true, limited: 5 } }))).toBe("29 open\n2 closed\n5 groomed\ndaylight");
+	expect(watch(base({ trails: { total: 1, open: 1, closed: 0, groomed: 0, daylight: true } }), "trails.daylight")).toBe(true);
 	expect(title("guests", base({ guests: { count: 87, happiness: 0.8, target: 1160, powder: 1 } }))).toBe("87/1,160\npowder day\n80% happy");
 	const m = { ticket: 180, neutral: 120, max: 180, demand: 0.62, running: 0, left: 0, available: 2 };
 	expect(title("tickets", base({ marketing: m }))).toBe("$180\ndemand\n62%");

@@ -1,4 +1,4 @@
-# Handoff (2026-12-19: plugin tested live; two feature batches loaded; reloads now keep SkiPanel's changes)
+# Handoff (2026-12-19: plugin tested live; reloads keep SkiPanel's changes; daylight trails built, not loaded)
 
 ## Where things stand
 - SkiPanel is a UE4SS 4 Lua mod (`mod/SkiPanel`, junctioned into the game's `ue4ss\Mods`). All game features live in
@@ -81,6 +81,19 @@
 - Still to test with the user: does ExecuteConsoleCommand set the CVars, does a
   forced target bring more guests (and is GuestCap raise needed or kept), does a campaign launch and a reused one
   work, does extend change GetCampaignRemainingHours, does BP_RequestTicketPrice change the price.
+
+## Daylight trails (2026-12-19, built and offline-tested, NOT yet loaded in game)
+- Cause found for "too dark" complaints on Frosty Lane: open until 17:30 with bNightSkiing false, sunset 16:58
+  (`UTimeSubsystem:GetSunsetHour`). Mellow Lane, Crispy Lane, Harebell Creek (21:00) and Snow Angel (18:00) too.
+- `sp trails daylight [on|off]` (trails.lua): keeps unlit trails inside sunrise-sunset (rounded inward to 0:15)
+  with `UTrailMapSubsystem:SetTrailHours`, checked every 15 s, so it follows the season. The player's hours are
+  kept in `saved.lasting("trails")` (new in saved.lua: survives game restarts too), keyed by the trail map
+  subsystem's full name + trail id; an hours edit by the player is adopted as theirs; a trail that gets night
+  skiing gets its hours back; off restores them (another resort's, when it next loads). Trails with hours all
+  after dark are left alone. Live `trails.daylight` / `trails.limited`; trails key adds "daylight".
+- Plugin preset "Daylight trails"; key on page 2 row 3 col 2 (id 1e118687). Installed.
+- Offline: test-daylight.ts 20 checks. Needs a reload (safe now: saved.lua is loaded), then check in game that
+  SetTrailHours takes effect and shows in the trail panel, and that complaints stop at dusk.
 
 ## Not verified yet
 1. Pay loans, weather, speed and the other toggles through the plugin (same commands as the hotkeys, which were

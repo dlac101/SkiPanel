@@ -104,8 +104,9 @@ local okCmd, errCmd = pcall(function()
     end)
 
     -- Trails
-    commands.add("trails", "sp trails <open|close|groom|ungroom>", function(args)
+    commands.add("trails", "sp trails <open|close|groom|ungroom> | daylight [on|off]", function(args)
         local action = (args[1] or ""):lower()
+        if action == "daylight" then return trails.setDaylight(onOff(args[2], true)) end
         if action == "open" then return trails.setAllOpen(true) end
         if action == "close" then return trails.setAllOpen(false) end
         if action == "groom" then return trails.setAllGroomed(true) end
@@ -205,6 +206,10 @@ local okCmd, errCmd = pcall(function()
         end)
         if not okLink then log("Stream Deck link failed to start: " .. tostring(errLink)) end
     end
+
+    -- Daylight trail hours keep themselves up to date (and put the player's hours back after switching off).
+    local okDay, errDay = pcall(trails.startDaylight)
+    if not okDay then log("Daylight hours failed to start: " .. tostring(errDay)) end
 
     -- After a reload in the same game run: put back the holds and loops SkiPanel had running. The game kept
     -- the changed values themselves; their originals came back with the saved sections.

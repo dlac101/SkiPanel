@@ -3,9 +3,21 @@
 --   SetTrailGroomed(id, bool) flips FTrailInfo.bIsGroomed at once. Whether that grooms the snow surface is
 --   unconfirmed: real grooming is done by snowcats and stored in the snow sim's textures, which Lua can't reach.
 --   Bowls can't be groomed (ETrailShape.Bowl = 1), so they are skipped.
+-- Daylight hours: FTrailInfo has OpenHour, CloseHour and bNightSkiing, and guests on a trail without night
+-- skiing after dark complain it's too dark (FGuestState.bOnDarkTrail, DarkExposure; complaint TooDark = 49).
+-- With daylight on, SkiPanel keeps every unlit trail's hours inside today's sunrise-sunset (rounded inward to
+-- the quarter hour) through UTrailMapSubsystem:SetTrailHours, the call the game's trail panel uses, so the hours
+-- are part of the player's save. The player's own hours are remembered (lasting, per resort and trail) and come
+-- back when daylight is switched off, when a trail gets night skiing, or when sunset moves past them.
 local game = require("skipanel.game")
+local saved = require("skipanel.saved")
 
 local M = {}
+
+-- on = daylight switched on; hours = "<resort>#<trail id>" -> { open, close (the player's), setOpen, setClose }
+-- for trails whose hours SkiPanel changed.
+local L = saved.lasting("trails")
+L.hours = L.hours or {}
 
 local SHAPE_BOWL = 1
 
@@ -27,22 +39,126 @@ local function eachTrail(fn)
     return #list
 end
 
+-- Daylight hours ---------------------------------------------------------------
+
+local QUARTER = 0.25
+local function floorQ(h) return math.floor(h / QUARTER + 1e-6) * QUARTER end
+local function ceilQ(h) return math.ceil(h / QUARTER - 1e-6) * QUARTER end
+local function differs(a, b) return math.abs(a - b) > 0.01 end
+local function hhmm(h) return string.format("%d:%02d", math.floor(h), math.floor((h % 1) * 60 + 0.5)) end
+
+-- The resort's key: the trail map subsystem's full name, which includes the map.
+local function resortKey(tm) return tm:GetFullName() end
+
+-- Number of trails in this resort whose hours SkiPanel has changed.
+local function limitedHere(tm)
+    local prefix, n = resortKey(tm) .. "#", 0
+    for key in pairs(L.hours) do
+        if key:sub(1, #prefix) == prefix then n = n + 1 end
+    end
+    return n
+end
+
+-- Brings every trail's hours in line: inside daylight when daylight is on and the trail has no night skiing,
+-- otherwise the player's own hours. Returns changed, limited, skipped (trails entirely in the dark), or nil
+-- when no resort is loaded.
+local function sync()
+    local tm, t = game.get("TrailMapSubsystem"), game.get("TimeSubsystem")
+    if tm == nil or t == nil then return nil end
+    local sunrise, sunset = ceilQ(t:GetSunriseHour()), floorQ(t:GetSunsetHour())
+    local prefix = resortKey(tm) .. "#"
+    local list = {}
+    tm.RegisteredTrails:ForEach(function(key, value)
+        local info = value:get()
+        list[#list + 1] = { id = key:get(), open = info.OpenHour, close = info.CloseHour, lit = info.bNightSkiing }
+    end)
+    local changed, limited, skipped, dirty = 0, 0, 0, false
+    for _, trail in ipairs(list) do
+        local key = prefix .. trail.id
+        local r = L.hours[key]
+        if r ~= nil and (differs(trail.open, r.setOpen) or differs(trail.close, r.setClose)) then
+            r = nil -- the player changed the hours since: theirs now
+        end
+        local own = r or { open = trail.open, close = trail.close }
+        local wantOpen, wantClose = own.open, own.close
+        if L.on and not trail.lit then
+            local o, c = math.max(own.open, sunrise), math.min(own.close, sunset)
+            if c - o >= QUARTER then wantOpen, wantClose = o, c else skipped = skipped + 1 end
+        end
+        if differs(trail.open, wantOpen) or differs(trail.close, wantClose) then
+            tm:SetTrailHours(trail.id, wantOpen, wantClose)
+            changed = changed + 1
+        end
+        if differs(wantOpen, own.open) or differs(wantClose, own.close) then
+            local entry = { open = own.open, close = own.close, setOpen = wantOpen, setClose = wantClose }
+            if L.hours[key] == nil or differs(L.hours[key].setOpen, wantOpen) or differs(L.hours[key].setClose, wantClose) then
+                dirty = true
+            end
+            L.hours[key] = entry
+            limited = limited + 1
+        elseif L.hours[key] ~= nil then
+            L.hours[key] = nil
+            dirty = true
+        end
+    end
+    -- Trails that no longer exist in this resort.
+    local ids = {}
+    for _, trail in ipairs(list) do ids[prefix .. trail.id] = true end
+    for key in pairs(L.hours) do
+        if key:sub(1, #prefix) == prefix and not ids[key] then L.hours[key] = nil; dirty = true end
+    end
+    if dirty then saved.save() end
+    return changed, limited, skipped, sunrise, sunset
+end
+
+-- Keeps checking every 15 seconds (sunset moves through the season, trails get built or lit, resorts load).
+-- Runs whenever daylight is on or this resort still has hours to put back. Started once by main.lua.
+local loop = nil
+function M.startDaylight()
+    if loop ~= nil then return end
+    loop = LoopInGameThreadWithDelay(15000, function()
+        local ok, err = pcall(function()
+            local tm = game.get("TrailMapSubsystem")
+            if tm ~= nil and (L.on or limitedHere(tm) > 0) then sync() end
+        end)
+        if not ok then print("[SkiPanel] Daylight hours check failed: " .. tostring(err) .. "\n") end
+    end)
+end
+
+function M.setDaylight(on)
+    L.on = on or nil
+    saved.save()
+    local changed, limited, skipped, sunrise, sunset = sync()
+    if changed == nil then error("TrailMapSubsystem not found (is a resort loaded?)") end
+    if not on then
+        return string.format("Daylight hours off: %d trail(s) back to your own hours.", changed)
+    end
+    return string.format("Unlit trails now keep to daylight (%s-%s today): %d trail(s) limited, %d changed now%s.",
+        hhmm(sunrise), hhmm(sunset), limited, changed,
+        skipped > 0 and string.format(", %d left alone (their hours are all after dark)", skipped) or "")
+end
+
 function M.status()
     local open, closed, groomed = 0, 0, 0
     local total = eachTrail(function(_, t)
         if t.disabled then closed = closed + 1 else open = open + 1 end
         if t.groomed then groomed = groomed + 1 end
     end)
-    return string.format("%d trails: %d open, %d closed, %d marked groomed", total, open, closed, groomed)
+    local daylight = ""
+    if L.on then
+        daylight = string.format("; daylight hours on (%d limited)", limitedHere(game.require("TrailMapSubsystem")))
+    end
+    return string.format("%d trails: %d open, %d closed, %d marked groomed%s", total, open, closed, groomed, daylight)
 end
 
 -- Live values for the Stream Deck link.
 function M.state()
-    local s = { open = 0, closed = 0, groomed = 0 }
+    local s = { open = 0, closed = 0, groomed = 0, daylight = L.on == true }
     s.total = eachTrail(function(_, t)
         if t.disabled then s.closed = s.closed + 1 else s.open = s.open + 1 end
         if t.groomed then s.groomed = s.groomed + 1 end
     end)
+    s.limited = limitedHere(game.require("TrailMapSubsystem"))
     return s
 end
 
