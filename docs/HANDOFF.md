@@ -142,6 +142,7 @@
   Daylight now uses half-hour steps (STEP 0.5); test-daylight.ts's stub rounds like the game, 27 checks, and fails
   10 with the old 0.25 step. Snow Angel's record was set back to 18:00 in game. All other 27 records were checked
   against the hours listed before daylight was first used: they match.
+- Half-hour fix loaded 2026-12-19 16:57: unlit trails 7:30-16:30, records kept (Snow Angel own 18:00).
 - **Placement tool decision (user, 2026-12-19): lights placed by SkiPanel are free** (no RequestExpense).
   Bulldozing one may still refund $820; not tested.
 - Earlier: no reflected "place building at location" call. The build tool (UPlacementManagerComponent,
@@ -163,3 +164,15 @@
   hold and the money freeze, but always drops a held speed: tell the user.
 - No Claude attribution in commits. Use `bun`/`bunx`, never npm/npx; run the Elgato CLI as `bun run streamdeck`
   inside `streamdeck\plugin` (`bunx streamdeck` elsewhere fetches an unrelated npm package).
+
+## Wind (research 2026-12-19, read only; user asked about wind holds)
+
+- `UWeatherSubsystem:GetWindSpeedMph()` / `GetWindDirectionDegrees()`. Live: 25.3 mph during weather 2; 3 lifts
+  "Operating / Slowed for wind: 27-30 mph at top" (`ALiftActor:GetStatusReasonText()`). Wind is stronger at the top.
+- Wind comes from the forecast: each `FForecastEntry` has `WindSpeedMph`, `WindDirectionDegrees`, `WindEvent`
+  (EWindEvent None 0, Chinook 1, PostFrontal 2). 25 slots; weather 3 slots carry 23-40 mph, clear ones 4-7.
+  The current speed and `TargetWindSpeedMph` are only in `FWeatherSaveData`, not reflected on the subsystem.
+- Per-lift wind-hold limit (`bWindHoldOverridden`, `WindHoldMph`) is only in `FLiftSaveData`; the lift panel's
+  WindHold up/down/reset buttons set it. Not reachable from Lua directly.
+- Plan, pending the user's go: "Calm winds" toggle that caps WindSpeedMph on forecast slots (as weather.lua edits
+  slots), re-applied as new slots appear; first test whether the live wind follows a capped current slot and how fast.
