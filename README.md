@@ -3,8 +3,8 @@
 A personal cheat and tools mod for **Ski-E-O! Ski Resort Tycoon** (Steam, Unreal Engine 5.8),
 built as a UE4SS Lua mod. Not published; for my own play.
 
-Status: **phase 3**. Commands work from the console (`sp ...`), the keyboard and a Stream Deck XL profile.
-There is no in-game panel: the Stream Deck replaces it.
+Status: **phase 3b**. Commands work from the console (`sp ...`), the keyboard and a Stream Deck XL, through a custom
+Stream Deck plugin that also shows live values. There is no in-game panel: the Stream Deck replaces it.
 See [docs/PLAN.md](docs/PLAN.md) for features, phases and decisions.
 
 ## Layout
@@ -17,7 +17,8 @@ See [docs/PLAN.md](docs/PLAN.md) for features, phases and decisions.
 | `tools/dev-link.ps1` | Links `mod/SkiPanel` into the game's `ue4ss\Mods` folder for development |
 | `tools/run-in-game.ps1` | Runs Lua in the running game through the dev bridge |
 | `tools/reload-skipanel.ps1` | Restarts only SkiPanel in the running game (dev bridge) |
-| `streamdeck/icons/` | Row background colours for the Stream Deck buttons |
+| `streamdeck/icons/` | Row background colours for the Stream Deck buttons (`*-on.svg`: a toggle that is on) |
+| `streamdeck/plugin/` | The SkiPanel Stream Deck plugin (TypeScript, `@elgato/streamdeck`, built with Bun) |
 
 ## Install (development)
 1. Install UE4SS v4.0.0+ into `SkiResortSimulator\Binaries\Win64` (next to `skieogame.exe`).
@@ -28,17 +29,41 @@ See [docs/PLAN.md](docs/PLAN.md) for features, phases and decisions.
    console window and `ue4ss\UE4SS.log`.
 
 ## Stream Deck
-A **Ski-E-O** profile on the Stream Deck XL switches on by itself while the game is in front. Each button sends
-Ctrl, Shift or Alt + F13–F22 (keys normal keyboards don't have, so nothing clashes), and SkiPanel maps each combo to an
-`sp` command in `hotkeys` in `Scripts/skipanel/config.lua`. To change a button, edit both the button and that
-list. Buttons only work while the game window has focus, and they can't show live values.
+A **Ski-E-O** profile on the Stream Deck XL switches on by itself while the game is in front. Its keys come from the
+**SkiPanel plugin** (`streamdeck/plugin`), which talks to SkiPanel through two small files in
+`%LOCALAPPDATA%\SkiPanel\link` (see `Scripts/skipanel/link.lua`): SkiPanel writes the resort's live values to
+`state.json` about once a second and runs the `sp` commands the plugin queues in `commands.txt` (only `sp` commands,
+never Lua). Keys work with the game in the background, and the last column shows live values.
 
-| Row (colour) | Buttons | Keys |
+| Row (colour) | Keys | Last column (live) |
 | --- | --- | --- |
-| 1 (green) | +$100K, +$1M, Pay loans, +1000 XP, Level up, Almost level | Ctrl+F13 – Ctrl+F18 |
-| 2 (blue) | Sunny, Cloudy, Snow, Blizzard (6 game hours), Hold 10°F, Hold 35°F, Temp normal | Ctrl+F19 – Ctrl+F22, Alt+F13, Alt+F14, Shift+F13 |
-| 3 (orange) | Open trails, Close trails, Mark groomed, Tireless on/off, No breakdowns, Staff XP x10 | Shift+F14 – Shift+F20 |
-| 4 (purple) | Speed 20x (held), Speed normal, Cheer guests | Shift+F21, Shift+F22, Alt+F15 |
+| 1 (green) | +$100K, +$1M, Pay loans, +1000 XP, Level up, Almost level | Balance and loans; level and XP |
+| 2 (blue) | Sunny, Cloudy, Snow, Blizzard (6 game hours), Hold 10°F ⏻, Hold 35°F ⏻, Temp normal | Weather, °F, next change |
+| 3 (orange) | Open trails, Close trails, Mark groomed, Tireless staff ⏻, No breakdowns ⏻, Staff XP x10 ⏻ | Trails open/closed/groomed |
+| 4 (purple) | Speed 20x (held) ⏻, Speed normal, Cheer guests | Guests and happiness |
+
+⏻ = toggle: the key gets a coloured frame and a white dot while that is on in the game, and a press turns it off again.
+A key flashes a tick when SkiPanel ran the command and a warning triangle when it failed or the game isn't running.
+Live keys say "SkiPanel offline" when the game (or SkiPanel) isn't running and "No resort loaded" in the menus.
+
+The plugin has three key types, set up in each key's settings: **SkiPanel command** (any `sp` command, e.g.
+`money 100000`), **SkiPanel live value** (pick what to show, optionally a command on press) and **SkiPanel toggle**
+(presets, or "On while" + on/off commands, e.g. `weather.heldF=10`, `temp 10F hold`, `temp off`).
+
+Fallback: the keyboard version of the profile is kept as **Ski-E-O (keys)** (not auto-switching). Its keys send
+Ctrl/Shift/Alt + F13–F22, which SkiPanel still binds (`hotkeys` in `config.lua`); they only work while the game has
+focus. The F-key map is in `config.lua`.
+
+### Plugin development
+Node isn't needed: Stream Deck runs the plugin on its own Node 24 runtime, and Bun builds it.
+```powershell
+cd streamdeck\plugin; bun install; bun test; bun run check
+.\tools\install.ps1          # build, copy into Stream Deck's Plugins folder, restart the plugin
+bun tools/fake-skipanel.ts 60 # pretend to be SkiPanel for 60 s (no game needed)
+```
+Stream Deck's developer mode is on (`bun run streamdeck dev`), which `install.ps1` needs to restart the plugin. Plugin
+logs: `%APPDATA%\Elgato\StreamDeck\Plugins\com.dlac101.skipanel.sdPlugin\logs`. Always run the Elgato CLI through
+`bun run streamdeck` inside `streamdeck\plugin`: `bunx streamdeck` elsewhere fetches an unrelated npm package.
 
 ## Use (phases 1–2)
 | Key / console | Does | Tested in game |

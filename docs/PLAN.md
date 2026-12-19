@@ -8,6 +8,15 @@ Live cheats and resort tools (no restart, no save editing), driven from a Stream
 - **Controls (changed 2026-12-19):** no in-game panel, to keep the screen clear. A Stream Deck XL profile sends
   Ctrl/Shift + F13–F24 to the game and SkiPanel maps each combo to an `sp` command. Upgrade path if live readouts
   (balance, weather) are wanted on the keys: a custom Stream Deck plugin that talks to SkiPanel directly.
+- **Plugin transport (2026-12-19):** UE4SS Lua has no sockets and a C++ helper would be a second build to maintain,
+  so the plugin and SkiPanel share two files in `%LOCALAPPDATA%\SkiPanel\link`: SkiPanel writes `state.json` about
+  once a second (temp file + rename) and polls `commands.txt` every 200 ms for `<id>\t<sp command>` lines. Ids are the
+  plugin's clock in ms, so they keep growing across restarts; SkiPanel runs each new id once and reports `lastId` and
+  recent replies in `state.json`, and lines already there when SkiPanel starts are skipped. Separate from the dev
+  bridge and limited to registered `sp` commands (no Lua), so it stays on in normal play. The plugin creates the
+  folder; SkiPanel only writes into it, so nothing appears on disk without the plugin. Cost: up to ~200 ms latency
+  and a small file read on the game thread 5 times a second. The F-key binds stay as a fallback.
+- **Plugin build:** Bun (`bun build`, `bun test`), no Node or rollup. Stream Deck runs it on its bundled Node 24.
 - **Loaders:** plain UE4SS mod (`ue4ss\Mods\SkiPanel`). This also works under the Ski-E-O Mod Loader. Add a
   `mod.ini` later so Z's Mod Manager can load it too (format still to check). If Z's manager gets installed, let it
   own UE4SS rather than mixing setups.
@@ -37,6 +46,8 @@ Live cheats and resort tools (no restart, no save editing), driven from a Stream
 2. **Features.** One Lua file per group under `Scripts/skipanel/features/`, each registering its commands with a
    shared registry so the panel and the console use the same code.
 3. **Stream Deck (done 2026-12-19).** 23 buttons in 4 colour-coded rows; replaces the planned UMG panel.
+   **3b. Stream Deck plugin (built 2026-12-19, live test pending).** Custom plugin (`streamdeck/plugin`) instead of
+   Hotkey keys: commands work with the game in the background, and keys show live values and held states.
 4. **Hardening.** Game build check (the game's build is in `Modkit\ModkitRelease.txt`, e.g. CL9963), `mod.ini` for
    Z's Mod Manager, self-test command, crash-safe guards.
 

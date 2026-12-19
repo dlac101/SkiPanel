@@ -1,42 +1,49 @@
-# Handoff (2026-12-19, end of day)
+# Handoff (2026-12-19, night: Stream Deck plugin built, live test pending)
 
 ## Where things stand
 - SkiPanel is a UE4SS 4 Lua mod (`mod/SkiPanel`, junctioned into the game's `ue4ss\Mods`). All game features live in
   `Scripts/skipanel/features/*.lua` and are registered as `sp <command>` in `Scripts/main.lua`
-  (`commands.lua` is the registry; `commands.run(name, args, reply)` runs one on the game thread).
-- There is **no in-game panel** by the user's choice (keeps the screen clear). Control is a Stream Deck XL profile
-  **"Ski-E-O"** (profile id `53f6f32f-bb0c-4c00-870a-344dcdf5486d`, page layer `cd3c73d0-991e-40f5-be74-214b4a704092`,
-  device `@(1)[4057/108/CL10K1A01146]`), auto-switching when `skieogame.exe` is in front.
-- Each of the 23 buttons is the built-in Elgato **Hotkey** action sending Ctrl/Shift/Alt + F13–F22. SkiPanel maps
-  each combo to an `sp` command in `hotkeys` in `Scripts/skipanel/config.lua`. Button map: README "Stream Deck".
-  Row colours come from `streamdeck/icons/*.svg`; titles are vertically centred, 12 px, white.
-- `docs/NOTES.md` records what was verified live; `docs/PLAN.md` the decisions.
-- Git: `main`, last commit `e78812a` plus this handoff. Not pushed (user said "Not now"; GitHub is behind).
+  (`commands.lua` is the registry; `commands.run(name, args, reply)` runs one on the game thread and returns ok).
+- There is **no in-game panel** by the user's choice. Control is the Stream Deck XL, device `@(1)[4057/108/CL10K1A01146]`.
+- **New: SkiPanel Stream Deck plugin** (`streamdeck/plugin`, UUID `com.dlac101.skipanel`), installed by copy into
+  `%APPDATA%\Elgato\StreamDeck\Plugins` with `streamdeck\plugin\tools\install.ps1`. Three key types: command,
+  live value, toggle. Transport: `Scripts/skipanel/link.lua` ↔ `src/link.ts` through `%LOCALAPPDATA%\SkiPanel\link`
+  (`state.json` out once a second, `commands.txt` in, polled every 200 ms). Decision and trade-offs: `docs/PLAN.md`.
+- Profile **"Ski-E-O"** (id `53f6f32f-bb0c-4c00-870a-344dcdf5486d`, page `cd3c73d0-991e-40f5-be74-214b4a704092`)
+  was rebuilt with plugin keys: same 4 colour rows and positions, titles 12 px white, middle, outline 2. Tireless
+  ON/OFF became one toggle; Hold 10°F, Hold 35°F, Speed 20x, Tireless, No breakdowns and Staff XP x10 are toggles.
+  Live keys in column 8: balance/loans, level/XP (row 1), weather (row 2), trails (row 3), guests (row 4).
+  Map: README "Stream Deck". It still auto-switches on `skieogame.exe`.
+- The old Hotkey profile is kept as **"Ski-E-O (keys)"** (id `aa461638-d376-49dc-8b73-0e74bd6147b1`, no
+  auto-switch). The F-key binds in `config.lua` still work while the game has focus.
+- Stream Deck **developer mode is on** (needed for `streamdeck restart`); `bun run streamdeck dev --disable` in
+  `streamdeck\plugin` turns it off.
+- Git: `main`, not pushed.
 
-## Verified in game today
-Money, pay loans, XP/level up, weather (forecast rewrite; snow and blizzard hold -8 °C until they end, because warm
-"Snowing" falls as rain), temperature hold, trails open/close/mark groomed, speed, guest stats, the deck itself
-(+$100K, Hold 10 °F, Snow).
+## Verified (without the game)
+- Lua side: `link.lua` run under Lua 5.4 (wasm) with stubbed UE4SS globals: skips lines queued before start, runs
+  new ids once and in order, records ok/failed/unknown commands and late replies, writes valid JSON, survives a
+  failing state reader. All SkiPanel Lua files parse.
+- Plugin: `bun test` (watch expressions, titles, queue and settle, offline), `tsc` clean, `streamdeck validate` ok.
+- Installed plugin connects to Stream Deck; with `tools/fake-skipanel.ts` running, the live keys showed
+  "$1.25M / 2 loans / $40K", "Level 3 / 1,200 / 2,000 XP", "Sunny / 41°F / next 2.5h", "70 guests / 77% happy".
 
-## Not verified yet
-- **Staff buttons** (Tireless, No breakdowns, Staff XP x10): the save is in summer and every staff member is
-  furloughed, so there was nothing to measure. Retest in winter. Method that works without risky UFunction arrays:
-  open the game's Staff menu and read `FindFirstOf("StaffManagementMenuWidget").RosterRows[i].StaminaMeter.Percent`
-  and `.StatusText` (only live while the menu is open). At 1x, one game hour is about 100 real seconds.
-  Normal decay is 3.33 per hour on a 0-100 scale, so watch for 3+ game hours.
-- Hold 35 °F, Cheer guests (writing guest happiness may be overwritten by the guest sim), Speed 20x hold.
-- Whether "Mark groomed" grooms the snow or only sets the flag.
-
-## Next: Stream Deck plugin (started as its own session)
-Replace one-way keystrokes with a custom Stream Deck plugin that talks to SkiPanel directly, so keys can show live
-values (balance, loans, weather and temperature, level/XP, held states) and work without the game focused.
-Open questions for that session: transport between plugin and SkiPanel (the dev bridge is file polling at 500 ms;
-UE4SS Lua has no sockets, so likely a separate command/state file pair or a small UE4SS C++ helper); keeping
-F-key binds as a fallback; security (anything that can write the command file can drive the game, as with the
-dev bridge).
+## Not verified yet (needs the user and the game)
+1. Reload SkiPanel in game (Ctrl+Home or `tools\reload-skipanel.ps1`; this drops held temperature/speed) and check
+   `ue4ss\UE4SS.log` for "Stream Deck link on: …". Live keys should fill in within a second of a resort loading.
+2. Presses with the game **in the background**: +$100K (tick, balance key goes up), Hold 10°F (key lights up; press
+   again releases), Pay loans (asks nothing; it is free). Ask before weather or speed presses: weather changes the
+   resort, and never change speed without asking.
+3. Whether the game keeps ticking SkiPanel's loop while minimised or unfocused (UE may throttle background frames;
+   commands would then wait until the window is shown).
+4. Game-thread cost of the link at 200 ms (should be negligible; watch for stutter).
+5. Still open from before: staff buttons (winter retest: read
+   `StaffManagementMenuWidget.RosterRows[i].StaminaMeter.Percent` with the Staff menu open, over 3+ game hours at
+   about 100 real seconds per game hour; normal decay is 3.33 per hour), Hold 35°F, Cheer guests,
+   Speed 20x hold, whether "Mark groomed" grooms the snow.
 
 ## Working rules (from the user)
 - Never change game speed without asking. Ask before live tests that noticeably change the resort.
-- `tools\reload-skipanel.ps1` restarts SkiPanel in game (no Ctrl+Home needed) but drops any held temperature or
-  speed: tell the user when you restart it.
-- No Claude attribution in commits. Use `bun`/`bunx`, never npm/npx.
+- `tools\reload-skipanel.ps1` restarts SkiPanel in game but drops any held temperature or speed: tell the user.
+- No Claude attribution in commits. Use `bun`/`bunx`, never npm/npx; run the Elgato CLI as `bun run streamdeck`
+  inside `streamdeck\plugin` (`bunx streamdeck` elsewhere fetches an unrelated npm package).

@@ -117,3 +117,17 @@ Everything below was read live unless marked _untested_. "Verified" means the ch
   dev bridge, so no Ctrl+Home is needed after an edit. A restart drops everything SkiPanel holds
   (temperature, speed), since the Lua state is rebuilt.
 - Keys sent by the Stream Deck's Hotkey action (SendInput) are seen by `RegisterKeyBind`, including F13–F24.
+
+### Stream Deck plugin tips (Stream Deck 8.0, SDK `@elgato/streamdeck` 3.0.8, 2026-12-19)
+- Stream Deck downloads its own Node (`%APPDATA%\Elgato\StreamDeck\NodeJS\24.22.1`) and runs plugins with it; no
+  system Node needed. The CLI (`@elgato/cli`) and the SDK both run and build fine under Bun 1.4.
+- `Nodejs.Debug` in the manifest is passed to Node as command-line arguments in developer mode, so a value like
+  `"disabled"` makes Node exit with code 1 before any script runs (Stream Deck logs only "Process stopped
+  (unexpected): code=0x00000001"). Leave it out.
+- `streamdeck restart` / `stop` deep links only work in developer mode (`streamdeck dev`); otherwise the log says
+  "Feature only enabled in developer mode".
+- Never `bunx streamdeck` outside `streamdeck\plugin`: bunx then fetches the unrelated npm package `streamdeck`.
+- The plugin's PNG-only file is the marketplace `Icon`; key, action and category images can be SVG.
+- The MCP `action_place` accepts settings for plugins without a settings schema, and `action_set_icon` takes an
+  SVG path; for a two-state action set state 0's icon first, then state 1's.
+- Stream Deck app logs: `%APPDATA%\Elgato\StreamDeck\logs\StreamDeck.log`.
