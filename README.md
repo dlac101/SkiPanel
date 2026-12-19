@@ -89,7 +89,7 @@ logs: `%APPDATA%\Elgato\StreamDeck\Plugins\com.dlac101.skipanel.sdPlugin\logs`. 
 | `sp trails <open\|close\|groom\|ungroom>` | All trails at once (bowls can't be groomed) | Open/close/flag yes |
 | `sp lights [trail]` | How much of each trail lies in a light zone (Tower Lights, lamp posts, rope lights), least lit first | Yes (read-only) |
 | `sp trails daylight [on\|off]` | Trails that aren't lit (under 90% in light, no night skiing) keep to today's sunrise-sunset in half-hour steps (follows the season); off puts your own hours back. Writes trail hours into your save, like the trail panel | Yes |
-| `sp wind [calm on\|off \| cap <mph>]` | Calm winds: caps the wind in the forecast (default 10 mph, kept up as new forecast slots appear), so lifts stop slowing for wind; the live wind eases down over a game hour or two. Off puts each slot's own wind back. Writes into your save | Capping yes; toggle not yet |
+| `sp wind [calm on\|off \| cap <mph>]` | Calm winds: caps the wind in the forecast (default 10 mph, kept up as new forecast slots appear), so lifts stop slowing for wind; the live wind eases down over a game hour or two. Off puts each slot's own wind back. Writes into your save | Yes |
 | `sp snow`, `sp snow start\|stop` | Snowblower status; start or stop every snowblower now (they need cold weather) | No |
 | `sp snow free [on\|off]`, `sp snow boost <x>\|off` | Session-only: snowmaking costs nothing; snowblowers make x times the snow (default 10) | No |
 | `sp staff tireless\|nobreakdowns [on\|off]`, `sp staff xp <x>`, `sp staff wages <x>` | Session-only staff tuning | No |

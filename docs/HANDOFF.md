@@ -179,13 +179,13 @@
   24.6 mph at 12:38 -> 17.2 at 13:25 -> 11.9 at 14:24 (about 8 mph per game hour at first). It went below the
   old 17 and stayed falling while the 40 mph slot became current at 13:41, so the cap drives it. Lift wind holds
   ("Slowed for wind") went 3 -> 1 -> 0 by 13:37 as the top wind fell under about 20 mph.
-- **Built 2026-12-19 (offline-tested, not yet loaded):** `skipanel/features/wind.lua`, `sp wind | calm [on|off] |
+- **Built and loaded 2026-12-19 17:16:** (on in game: 9 test slots adopted with their originals + 2 new capped = 11;
+  wind 8 mph, 0 lifts slowed; deck Wind key "Wind / 8 mph / calm ≤10", toggle lit) `skipanel/features/wind.lua`, `sp wind | calm [on|off] |
   cap <mph>`. Lasting section "wind": on, cap, slots "<map>#<start hour %.3f>" -> {mph = own, set}. A 10 s loop
   caps current and later slots while on (new slots too), drops records of past slots, adopts a slot's new speed if
   the game changed it, and puts own speeds back when off (also for another map once it's loaded again).
   State `wind = {calm, cap, mph, slowed}`; plugin display "Wind" and toggle preset "Calm winds". Keys on page 2:
   toggle row 3 col 3 (dcf9a5d9, weather.svg / weather-on.svg), display row 3 col 8 (36566d9e).
-  test-wind.ts 16 checks. After the reload: seed the test caps' originals from scratchpad wind-orig.txt so
-  switching off restores them.
+  test-wind.ts 16 checks. Not yet seen in game: switching it off (puts originals back), a game restart.
 - Original plan: "Calm winds" toggle that caps WindSpeedMph on forecast slots (as weather.lua edits
   slots), re-applied as new slots appear; first test whether the live wind follows a capped current slot and how fast.
