@@ -99,6 +99,11 @@ Everything below was read live unless marked _untested_. "Verified" means the ch
   wages Ski Patrol 200, Liftie 120, Groomer 180, Maintenance 175. Edits are session-only (not saved); whether the
   sim caches values is _untested_.
 - `EStaffRole`: SkiPatrol=0, Liftie=1, Groomer=2, Maintenance=3.
+- Staff menu stamina bars (`StaffManagementMenuWidget.RosterRows[i].StaminaMeter.Percent`, name and status in the
+  row's text widgets) are a snapshot taken when the menu opens: they don't move while it stays open. Reopen it to
+  see current values. Checked 2026-12-19 with Tireless + Rest x10 on: idle staff went from 61.8% and 63.3% to 100%
+  between two openings; working staff held steady. Staff tackling an event still dropped slightly (100 -> 99.4%)
+  with all four decay settings at 0, so events have another small drain.
 - More settings read live (2026-12-19): StaminaRecoveryPerBreakHour 30, IdleStaminaRecoveryPerHour 10,
   LowStaminaThreshold 1, BreakEndStaminaThreshold 100, PromotionWagePercent 0.15; `RoleConfigs[i].MaxPerBuilding`
   Ski Patrol 5, Liftie 4, Groomer 5, Maintenance 5 (`GetMaxStaffPerBuilding(Role)` agrees).
