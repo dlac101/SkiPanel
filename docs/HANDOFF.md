@@ -252,6 +252,7 @@
   via `GetLevelConfig`. The day's target breakdown (`FDailyGuestTargetBreakdown`: season, snow, lodging, terrain,
   lift capacity, clamp) isn't reflected; `BuildingManagementWidget.InfoDemand*Label` show it while that building
   info tab is open. `GuestSimulationSubsystem:GetDebugStats()` = "Guests: N | Skiing | Walking | InBuilding ...".
+- Live: a SkiPanel reload with it on (17:36) logged "remembered guests"; demand stayed x2, originals kept.
 - Offline: test-features2.ts 22 checks (x2 every month, x3 from originals with no stacking, bad factors, saved
   originals, off restores demand and an old cap, powder day error). `bun test`, tsc ok.
 - Night hours (user asked 2026-12-19): after `sp lights place` (also when nothing needed placing) a trail that is
