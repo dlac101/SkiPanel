@@ -1,4 +1,4 @@
-# Handoff (2026-12-19: plugin tested live; two feature batches built, the second not loaded yet)
+# Handoff (2026-12-19: plugin tested live; two feature batches built and loaded, mostly untested in game)
 
 ## Where things stand
 - SkiPanel is a UE4SS 4 Lua mod (`mod/SkiPanel`, junctioned into the game's `ue4ss\Mods`). All game features live in
