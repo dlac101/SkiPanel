@@ -271,4 +271,9 @@
 - Live: pool 14 (Liftie 5, Ski Patrol 3, Groomer 3, Maintenance 3); roster 42, unassigned 0; max per building
   5/4/5/5 (Staff x2/bldg on). Staff menu (UStaffManagementMenuWidget.HiringRows) has 14 rows, all HireButtons
   enabled; tab label "Hiring 11". So no disabled hire button; asked the user what the cap looks like.
+- User: zero maintenance applicants when needed. Pool 14 -> 11 a few minutes later (the 3 maintenance gone,
+  probably hired). No reflected refill call; only HireFromPool and the OnHiringPoolChanged delegate. StaffSubsystem
+  has OnMonthChanged / OnYearChanged handlers (callable) and a log category Staff_Hiring in the binary. Guess: pool
+  refills monthly. Watching (scratchpad pool-watch.sh, read only) to see when new applicants appear. Idea, not
+  tried: calling OnMonthChanged(current month) to force a refill (unknown monthly side effects; ask first).
 
