@@ -124,7 +124,13 @@ local okCmd, errCmd = pcall(function()
         return trails.status()
     end)
 
-    commands.add("lights", "how much of each trail is lit: sp lights [trail name or id]", function(args)
+    commands.add("lights", "sp lights [trail] | plan <trail> | place <trail> (free Tower Lights along a trail)", function(args)
+        local action = (args[1] or ""):lower()
+        if action == "plan" or action == "place" then
+            local query = table.concat(args, " ", 2)
+            if action == "plan" then return lights.planStatus(query) end
+            return lights.place(query)
+        end
         return lights.status(args[1] and table.concat(args, " ") or nil)
     end)
 

@@ -189,3 +189,14 @@
   test-wind.ts 16 checks. Not yet seen in game: switching it off (puts originals back), a game restart.
 - Original plan: "Calm winds" toggle that caps WindSpeedMph on forecast slots (as weather.lua edits
   slots), re-applied as new slots appear; first test whether the live wind follows a capped current slot and how fast.
+
+## Auto trail lights (built 2026-12-19)
+
+- `lights.plan(curves, sources, siteOk)` (pure, test-plan.ts 13 checks): samples every 5 m on 5 lines; candidate
+  sites edgeGap(width) outside either edge, square to the trail, facing it; greedy by "pushes the first dark
+  sample furthest along", then most new samples. 1 km straight 25 m trail: 12 lights, alternating sides.
+- In game: site check = TraceToTerrain from Z 1e6 (works) + GetSlopeAngleAt <= 20, >= 2.5 m outside every
+  trail's edge, >= 10 m from buildings, >= 8 m from a lift's terminal-to-terminal line. Borrows a placed Tower
+  Light's ValidationComponent. Spawn as in the one-light test with the yaw as a quaternion; free.
+- Dry run on Frosty Lane: 15 lights, 11% -> 100% (plan sampling; `sp lights` said 9%), 0.05 s; sites turned
+  down: trail 41, lift 10, building 5, slope 1.

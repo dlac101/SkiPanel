@@ -88,6 +88,8 @@ logs: `%APPDATA%\Elgato\StreamDeck\Plugins\com.dlac101.skipanel.sdPlugin\logs`. 
 | `sp temp <20F\|-5C> [hold]`, `sp temp off` | Set the temperature, optionally holding it | Yes |
 | `sp trails <open\|close\|groom\|ungroom>` | All trails at once (bowls can't be groomed) | Open/close/flag yes |
 | `sp lights [trail]` | How much of each trail lies in a light zone (Tower Lights, lamp posts, rope lights), least lit first | Yes (read-only) |
+| `sp lights plan <trail>` | Where free Tower Lights would go to light a trail fully, without placing: count, lit share before/after, each site | Yes (read-only) |
+| `sp lights place <trail>` | Places those Tower Lights, free: 0.28 x trail width outside the edge, facing the trail, alternating sides as needed; skips sites over 20° slope, on or near a trail, near buildings or lift lines | Not yet |
 | `sp trails daylight [on\|off]` | Trails that aren't lit (under 90% in light, no night skiing) keep to today's sunrise-sunset in half-hour steps (follows the season); off puts your own hours back. Writes trail hours into your save, like the trail panel | Yes |
 | `sp wind [calm on\|off \| cap <mph>]` | Calm winds: caps the wind in the forecast (default 10 mph, kept up as new forecast slots appear), so lifts stop slowing for wind; the live wind eases down over a game hour or two. Off puts each slot's own wind back. Writes into your save | Yes |
 | `sp snow`, `sp snow start\|stop` | Snowblower status; start or stop every snowblower now (they need cold weather) | No |
