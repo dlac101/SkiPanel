@@ -1,4 +1,4 @@
-# Handoff (2026-12-19: plugin tested live; two feature batches loaded; reload memory built, not loaded)
+# Handoff (2026-12-19: plugin tested live; two feature batches loaded; reloads now keep SkiPanel's changes)
 
 ## Where things stand
 - SkiPanel is a UE4SS 4 Lua mod (`mod/SkiPanel`, junctioned into the game's `ue4ss\Mods`). All game features live in
@@ -63,7 +63,7 @@
 - Checked offline: Lua parses; a wasm Lua test (20 checks) covers launch by name/number, reuse, no relaunch while
   running, extend, ticket max/neutral/night and the late reply, powder on/off, more guests with cap raise and
   restore, and state surviving a CVar read failure. `bun test`, tsc ok.
-- **Reload hazard, fixed in code (built 2026-12-19, offline-tested, NOT yet loaded in game):** SkiPanel used to
+- **Reload hazard, fixed (2026-12-19, verified in game):** SkiPanel used to
   keep the game's original values (staff settings, snowblower cost/rate, guest cap) only in Lua memory, so a
   reload with tweaks on lost them ("off" couldn't restore; Snow x10 pressed again stacked to 100x). Now
   `Scripts/skipanel/saved.lua` writes them, plus the temperature hold, money freeze and snow free/boost, to
@@ -72,8 +72,12 @@
   reopens it before the features load and, 1 s later, restarts the hold, freeze and snow keeper ("Reloaded:
   remembered ..." and "Restored after reload: ..." in UE4SS.log). A new game run ignores the old file. Speed holds
   are deliberately not restored (never change speed unasked). Offline: test-saved.ts, 23 checks.
-  **The first reload that loads this code is still unsafe** (the running code has no file yet): switch tweaks
-  off, reload, switch them on once more. After that, reloads should keep everything: verify with the user.
+  Live test (2026-12-19, all six toggles off first, so the loading reload was safe): switched on Hold 10°F, Snow
+  x10, Tireless, No breakdowns, Staff XP x10, Rest x10; saved.lua held run 138479948070912, 16 snowblowers' cost
+  10.0 / rate 1.6 and 9 staff originals. Reloaded: log "Reloaded: remembered snow, staff, weather", then "Restored
+  after reload: temperature held at 10 F; snowmaking 10x (16 snowblower(s))"; 10°F held, toggles on. Rate stayed
+  16 cm/h after pressing Snow x10 again (no stacking). All off afterwards gave back 1.6 cm/h, 30/10 recovery,
+  6 XP, 3.33 decay. Money freeze and the guest cap were covered offline only.
 - Still to test with the user: does ExecuteConsoleCommand set the CVars, does a
   forced target bring more guests (and is GuestCap raise needed or kept), does a campaign launch and a reused one
   work, does extend change GetCampaignRemainingHours, does BP_RequestTicketPrice change the price.
