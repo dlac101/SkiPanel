@@ -51,7 +51,7 @@
   per building (does a save/restart unassign the extra staff?), rich guests (the guest sim may overwrite Budget).
 - The user reports using many of these features and that everything worked so far (2026-12-19).
 
-## Second batch (2026-12-19, built offline, NOT yet loaded in game)
+## Second batch (2026-12-19, loaded in game; `sp campaign` list, `sp tickets` and the `marketing` group checked)
 - `sp guests more [count]|off` and `sp powderday [0-1]|off` (guests.lua, through the game's console variables:
   `game.setCVar` / `game.getCVar` in game.lua); `sp campaign [list] | <n|name> | extend [h]` and
   `sp tickets [price|max|neutral] [day|half|night]` (new marketing.lua, live group `marketing`).
@@ -63,7 +63,11 @@
 - Checked offline: Lua parses; a wasm Lua test (20 checks) covers launch by name/number, reuse, no relaunch while
   running, extend, ticket max/neutral/night and the late reply, powder on/off, more guests with cap raise and
   restore, and state surviving a CVar read failure. `bun test`, tsc ok.
-- Needs a SkiPanel reload (ask first). Then test with the user: does ExecuteConsoleCommand set the CVars, does a
+- **Reload hazard:** SkiPanel keeps the game's original values (staff settings, snowblower cost/rate) only in Lua
+  memory, so a reload with those tweaks on loses them: "off" then can't restore, and Snow x10 pressed again would
+  stack to 100x. Before a reload, switch tweaks off through SkiPanel, reload, switch them back on (done this way
+  on 2026-12-19). Fix to build: persist the originals to a file in the link folder.
+- Still to test with the user: does ExecuteConsoleCommand set the CVars, does a
   forced target bring more guests (and is GuestCap raise needed or kept), does a campaign launch and a reused one
   work, does extend change GetCampaignRemainingHours, does BP_RequestTicketPrice change the price.
 
