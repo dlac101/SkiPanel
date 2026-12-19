@@ -78,8 +78,8 @@
   after reload: temperature held at 10 F; snowmaking 10x (16 snowblower(s))"; 10°F held, toggles on. Rate stayed
   16 cm/h after pressing Snow x10 again (no stacking). All off afterwards gave back 1.6 cm/h, 30/10 recovery,
   6 XP, 3.33 decay. Money freeze and the guest cap were covered offline only.
-- Still to test with the user: does ExecuteConsoleCommand set the CVars, does a
-  forced target bring more guests (and is GuestCap raise needed or kept), does a campaign launch and a reused one
+- Answered: ExecuteConsoleCommand does NOT set the game's guest CVars (see "More guests, rebuilt" below).
+- Still to test with the user: does a campaign launch and a reused one
   work, does extend change GetCampaignRemainingHours, does BP_RequestTicketPrice change the price.
 
 ## Daylight trails (2026-12-19, built and offline-tested, NOT yet loaded in game)
@@ -232,3 +232,30 @@
   state `lights = {selected, lit}`; plugin display "Lights" ("Lights / <name> / N% lit", "select a trail").
   Deck: page 2 row 3 col 4 (8f9a4c8a, resort.svg), press = `lights place selected`. Checked in game via the
   bridge: selected Frosty Lane, 100% lit, plan 0 lights. Needs a SkiPanel reload for the key's live value.
+
+## More guests, rebuilt (2026-12-19, loaded in game)
+- User report: the More guests key did nothing. Cause: `ExecuteConsoleCommand` sets engine CVars (t.MaxFPS
+  144 -> 143 -> 144 read back) but the game's own CVars stay at -1 whatever the world context or player
+  (`Guests.TargetOverride`, `.PowderDayStrengthOverride`, `.SnowboarderFraction`): locked in the release build.
+  So the old forced target and Powder day never worked; the key watched `guests.target>0`, never true.
+- A later jump to ~700 guests (18:30 game time) was the game's own: calendar entry "Holiday Peak" (demand x2,
+  game hours 415-429) plus an evening wave, mostly walking; it thinned within minutes.
+- Now `sp guests more [x]|off` scales `TimeSubsystem.CachedBiomeSettings.MonthlyClimate[i].GuestDemandMultiplier`
+  (DA_BiomeSettings_Tahoe, 12 months, 1-based in ForEach: 0.1 0.1 0.15 0.3 0.7 1 1 1 0.9 0.6 0.25 0.15), all
+  months, default x2. Originals in `saved.get("guests").demand`, factor in `.factor`; off restores them (and an
+  old `S.cap` if one is left). Writing struct fields through `e:get()` sticks (checked: x2, read back, restored).
+  Link state `guests.more`; the guests key shows "guests x2"; toggle preset `guests.more>0`. The deck's existing
+  key (page 2 row 4 col 2, 99d5faa8) was switched to that watch. `sp powderday` now errors with the reason; the
+  Powder day key (page 2 row 2 col 1, bda163c2) is left in place, the preset removed.
+- Other demand inputs found (not changed): campaign `GuestBonusPct` (only while running), event calendar
+  `Entries[i].DemandMultiplier`, ticket price. Reputation `BaseGuestPopulation` (580 at level 4) is only a copy
+  via `GetLevelConfig`. The day's target breakdown (`FDailyGuestTargetBreakdown`: season, snow, lodging, terrain,
+  lift capacity, clamp) isn't reflected; `BuildingManagementWidget.InfoDemand*Label` show it while that building
+  info tab is open. `GuestSimulationSubsystem:GetDebugStats()` = "Guests: N | Skiing | Walking | InBuilding ...".
+- Offline: test-features2.ts 22 checks (x2 every month, x3 from originals with no stacking, bad factors, saved
+  originals, off restores demand and an old cap, powder day error). `bun test`, tsc ok.
+- Night hours (user asked 2026-12-19): after `sp lights place` (also when nothing needed placing) a trail that is
+  >= 90% lit gets its close moved to the standard night close = most common close among the other lit trails
+  (later on a tie; 21:00 if none), never earlier; open kept. `lights.nightClose`, test-plan.ts 4 + 4 checks.
+  Live read: lit trails Mellow, Crispy, Frosty, Harebell 21:00 and Snow Angel 18:00 (lit by Frosty Lane's new
+  lights; Daylight gave back its own 18:00) -> standard 21:00. Not yet run in game (needs a reload).

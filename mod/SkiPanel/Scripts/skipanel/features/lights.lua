@@ -473,11 +473,57 @@ function M.planStatus(query)
     return table.concat(lines, "\n")
 end
 
--- sp lights place <trail>: places the planned Tower Lights, free. Returns what was built.
+-- Night hours. Once a trail is lit (LIT_ENOUGH), placing lights also moves its close to the resort's standard
+-- night close: the most common close among the other lit trails (the later one on a tie), DEFAULT_NIGHT_CLOSE
+-- if none is lit. Only ever later, never earlier; the open hour stays the player's. The user asked for this
+-- 2026-12-19 ("extend to our standard night hours"); their lit trails all ran 7:30-21:00 then. Daylight trails
+-- reads the new hours as the player's own (the trail is lit, so it leaves them alone). bNightSkiing can't be set.
+M.DEFAULT_NIGHT_CLOSE = 21.0
+
+-- `trails` = { { close = hour, lit = bool }, ... }: the standard night close among the lit ones.
+function M.nightClose(trails)
+    local counts, best, bestN = {}, nil, 0
+    for _, t in ipairs(trails) do
+        if t.lit then
+            local h = math.floor(t.close * 2 + 0.5) / 2
+            counts[h] = (counts[h] or 0) + 1
+            if counts[h] > bestN or (counts[h] == bestN and h > best) then best, bestN = h, counts[h] end
+        end
+    end
+    return best or M.DEFAULT_NIGHT_CLOSE
+end
+
+-- Extends a lit trail's close to the standard night close. Returns a note for the reply, or "".
+local function extendHours(trailId)
+    cache = nil
+    local cov = M.trailCoverage()
+    local mine = cov[trailId]
+    if mine == nil or mine.coverage < M.LIT_ENOUGH then return "" end
+    local tm = game.require("TrailMapSubsystem")
+    local others, open, close, name = {}, nil, nil, mine.name
+    tm.RegisteredTrails:ForEach(function(k, v)
+        local id, info = k:get(), v:get()
+        if id == trailId then
+            open, close = info.OpenHour, info.CloseHour
+        else
+            local c = cov[id]
+            others[#others + 1] = { close = info.CloseHour, lit = c ~= nil and (c.nightSkiing or c.coverage >= M.LIT_ENOUGH) }
+        end
+    end)
+    if open == nil then return "" end
+    local night = M.nightClose(others)
+    if close >= night - 0.01 then return "" end
+    tm:SetTrailHours(trailId, open, night)
+    local function hhmm(h) return string.format("%d:%02d", math.floor(h), math.floor((h % 1) * 60 + 0.5)) end
+    return string.format(" Hours now %s-%s (was until %s).", hhmm(open), hhmm(night), hhmm(close))
+end
+M._extendHours = extendHours -- for tests
+
+-- sp lights place <trail>: places the planned Tower Lights, free, and extends a lit trail's hours.
 function M.place(query)
     if query == nil or query == "" then error("which trail? e.g. sp lights place frosty") end
     local plan = planFor(query)
-    if #plan.sites == 0 then return "Nothing to place: " .. describe(plan) end
+    if #plan.sites == 0 then return "Nothing to place: " .. describe(plan) .. extendHours(plan.trail.id) end
     local gs = StaticFindObject("/Script/Engine.Default__GameplayStatics")
     local cls = StaticFindObject(M.TOWER_CLASS)
     local pc = FindFirstOf("PlayerController")
@@ -508,8 +554,9 @@ function M.place(query)
     end
     cache = nil
     local after = M.coverage(M.curves(plan.trail.info), M.sources())
-    return string.format("Placed %d free Tower Light(s) along %s%s and cleared %d tree(s) in front of them. Lit now %.0f%%.",
-        placed, plan.trail.name, failed > 0 and string.format(" (%d failed)", failed) or "", felled, after * 100)
+    return string.format("Placed %d free Tower Light(s) along %s%s and cleared %d tree(s) in front of them. Lit now %.0f%%.%s",
+        placed, plan.trail.name, failed > 0 and string.format(" (%d failed)", failed) or "", felled, after * 100,
+        extendHours(plan.trail.id))
 end
 
 -- sp lights clear <trail>: clears trees between the trail and every Tower Light standing within CLEAR_NEAR_CM of
