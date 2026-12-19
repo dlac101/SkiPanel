@@ -22,7 +22,8 @@ export type GameState = {
 	snow?: { count: number; blowing: number; free: boolean; boost: number };
 	staff?: { tireless: boolean; noBreakdowns: boolean; xpFactor: number; restFactor?: number; perBuilding?: number };
 	speed?: { paused: boolean; heldRate?: number };
-	guests?: { count: number; happiness?: number };
+	guests?: { count: number; happiness?: number; target?: number; powder?: number };
+	marketing?: { ticket: number; neutral: number; max: number; demand: number; running: number; left: number; available: number };
 	[group: string]: unknown;
 };
 

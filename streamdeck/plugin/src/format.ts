@@ -1,7 +1,7 @@
 // Turns SkiPanel's live state into short key titles (about 10 characters a line, 3 lines at 12 px).
 import type { GameState } from "./link.js";
 
-export const DISPLAYS = ["money", "level", "weather", "trails", "snow", "guests", "speed", "staff"] as const;
+export const DISPLAYS = ["money", "level", "weather", "trails", "snow", "guests", "tickets", "campaigns", "speed", "staff"] as const;
 export type Display = (typeof DISPLAYS)[number];
 
 /** 1234 -> "1.2K", 1250000 -> "1.25M". */
@@ -57,7 +57,19 @@ export function title(display: Display, state: GameState | undefined): string {
 			const g = state.guests;
 			if (!g) return "Guests\n?";
 			const happy = g.happiness !== undefined ? `\n${Math.round(g.happiness * 100)}% happy` : "";
-			return `${g.count}\nguests${happy}`;
+			const count = g.target !== undefined ? `${g.count}/${compact(g.target)}` : `${g.count}`;
+			return `${count}\n${g.powder !== undefined ? "powder day" : "guests"}${happy}`;
+		}
+		case "tickets": {
+			const m = state.marketing;
+			if (!m) return "Tickets\n?";
+			return `${money(m.ticket)}\ndemand\n${Math.round(m.demand * 100)}%`;
+		}
+		case "campaigns": {
+			const m = state.marketing;
+			if (!m) return "Ads\n?";
+			if (m.running > 0) return `${m.running} ad${m.running > 1 ? "s" : ""} on\n${m.left.toFixed(1)}h left`;
+			return `No ads\n${m.available} ready`;
 		}
 		case "speed": {
 			const s = state.speed;
