@@ -1,8 +1,34 @@
-// Turns SkiPanel's live state into short key titles (about 10 characters a line, 3 lines at 12 px).
+// Turns SkiPanel's live state into short key titles (about 8 characters a line at 12 px, so nothing runs off the
+// key; up to 4 lines).
 import type { GameState } from "./link.js";
 
 export const DISPLAYS = ["money", "level", "weather", "wind", "lights", "blowers", "trails", "snow", "guests", "tickets", "campaigns", "speed", "staff", "promote"] as const;
 export type Display = (typeof DISPLAYS)[number];
+
+/**
+ * A trail name in at most `maxLines` lines of `width` characters, for the trail keys: words packed in order, a word
+ * too long for a line cut with "…", and the last line ends with "…" when words are left over.
+ * "Shorty's Escape" -> "Shorty's\nEscape", "Old Joe's Wipeout" -> "Old\nJoe's…".
+ */
+export function shortTrail(name: string, width = 8, maxLines = 2): string {
+	const words = name.split(/\s+/).filter(Boolean);
+	const lines: string[] = [];
+	let i = 0;
+	while (i < words.length && lines.length < maxLines) {
+		let line = words[i].length > width ? `${words[i].slice(0, width - 1)}…` : words[i];
+		i++;
+		while (i < words.length && line.length + 1 + words[i].length <= width) {
+			line += ` ${words[i]}`;
+			i++;
+		}
+		lines.push(line);
+	}
+	if (i < words.length && lines.length > 0) {
+		const last = lines[lines.length - 1];
+		lines[lines.length - 1] = last.endsWith("…") ? last : last.length < width ? `${last}…` : `${last.slice(0, width - 1)}…`;
+	}
+	return lines.join("\n");
+}
 
 /** 1234 -> "1.2K", 1250000 -> "1.25M". */
 export function compact(n: number): string {
@@ -50,14 +76,14 @@ export function title(display: Display, state: GameState | undefined): string {
 		case "lights": {
 			const l = state.lights;
 			if (!l || !l.selected) return "Lights\nselect\na trail";
-			const name = l.selected.length > 12 ? `${l.selected.slice(0, 11)}…` : l.selected;
-			return `Lights\n${name}\n${l.lit !== undefined ? `${l.lit}% lit` : "?"}`;
+			const name = shortTrail(l.selected);
+			return `Lights\n${name}\n${l.lit !== undefined ? `${l.lit}%` : "?"}`;
 		}
 		case "blowers": {
 			const l = state.blowers;
 			if (!l || !l.selected) return "Snow\nselect\na trail";
-			const name = l.selected.length > 12 ? `${l.selected.slice(0, 11)}…` : l.selected;
-			return `Snow\n${name}\n${l.covered !== undefined ? `${l.covered}% covered` : "?"}`;
+			const name = shortTrail(l.selected);
+			return `Snow\n${name}\n${l.covered !== undefined ? `${l.covered}%` : "?"}`;
 		}
 		case "trails": {
 			const t = state.trails;

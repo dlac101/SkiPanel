@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { compact, title } from "./format.js";
+import { compact, shortTrail, title } from "./format.js";
 import { type GameState, SkiPanelLink, watch } from "./link.js";
 
 const base = (extra: Partial<GameState> = {}): GameState => ({
@@ -36,13 +36,20 @@ test("titles", () => {
 	expect(watch(base({ wind: { calm: true, cap: 10, mph: 12, slowed: 0 } }), "wind.calm")).toBe(true);
 	expect(title("lights", base({ lights: {} }))).toBe("Lights\nselect\na trail");
 	expect(title("blowers", base({ blowers: {} }))).toBe("Snow\nselect\na trail");
-	expect(title("blowers", base({ blowers: { selected: "Home Free", covered: 62 } }))).toBe("Snow\nHome Free\n62% covered");
+	expect(title("blowers", base({ blowers: { selected: "Home Free", covered: 62 } }))).toBe("Snow\nHome\nFree\n62%");
+	expect(shortTrail("Shorty's Escape")).toBe("Shorty's\nEscape");
+	expect(shortTrail("Pika Romp")).toBe("Pika\nRomp");
+	expect(shortTrail("Ice Ice Baby")).toBe("Ice Ice\nBaby");
+	expect(shortTrail("Snowy")).toBe("Snowy");
+	expect(shortTrail("Supercalifragilistic Run")).toBe("Superca…\nRun");
+	expect(shortTrail("A B C D E F G H I J K")).toBe("A B C D\nE F G H…");
+	expect(shortTrail("Falcon Highway Extension Two")).toBe("Falcon\nHighway…");
 	const st = { tireless: false, noBreakdowns: false, xpFactor: 1 };
 	expect(title("promote", base({ staff: { ...st, promotions: 2 } }))).toBe("Promote\n2 ready");
 	expect(title("promote", base({ staff: { ...st, promotions: 0 } }))).toBe("Promote\nnobody\nready");
 	expect(title("promote", base({ staff: st }))).toBe("Promote\n?");
-	expect(title("lights", base({ lights: { selected: "Frosty Lane", lit: 100 } }))).toBe("Lights\nFrosty Lane\n100% lit");
-	expect(title("lights", base({ lights: { selected: "Old Joe's Wipeout", lit: 0 } }))).toBe("Lights\nOld Joe's W…\n0% lit");
+	expect(title("lights", base({ lights: { selected: "Frosty Lane", lit: 100 } }))).toBe("Lights\nFrosty\nLane\n100%");
+	expect(title("lights", base({ lights: { selected: "Old Joe's Wipeout", lit: 0 } }))).toBe("Lights\nOld\nJoe's…\n0%");
 	expect(title("guests", base({ guests: { count: 87, happiness: 0.8, more: 2 } }))).toBe("87\nguests x2\n80% happy");
 	const m = { ticket: 180, neutral: 120, max: 180, demand: 0.62, running: 0, left: 0, available: 2 };
 	expect(title("tickets", base({ marketing: m }))).toBe("$180\ndemand\n62%");

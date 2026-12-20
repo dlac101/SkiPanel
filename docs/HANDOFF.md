@@ -382,4 +382,7 @@
   test-saved (guests.target was replaced by guests.more in the More guests session). All suites pass.
 - Loaded 22:45 (clean): LIT_ENOUGH 0.8, gap cap 10 m, fallbacks live. Shorty's Escape close moved
   17:00 -> 21:00 with lights._extendHours.
+- Trail keys' titles shortened (user: names ran off the keys): format.ts shortTrail packs the name into at most
+  2 lines of 8 characters ("Shorty's / Escape", "Old / Joe's..."), and the last line is just "82%".
+  Lights: "Lights / <name> / N%"; Snow: "Snow / <name> / N%". Installed; not yet seen with a trail selected.
 
