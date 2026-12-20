@@ -293,4 +293,12 @@
   DanceSlotShare 0.35. FGuestNeeds.Apres; EGuestArchetype.ApresFiend; ERevenueCategory.Apres = 2.
 - Idea: "Apres Party anytime": borrow an unused campaign slot (rename, +16% guests, high ApresBias, 8 h), launch
   free, restore the slot after. Unknowns: setting the FText name, what ApresBias does in practice.
+- Built (not yet loaded): marketing.lua M.party / checkParty / start. `sp campaign party|apres` (the deck's
+  "campaign apres" key) launches the season's own party if it has one, else borrows the cheapest idle slot:
+  name "Apres Party" (with accent), $500, +16%, SkillBias 0.5, ApresBias 1.0, 8 h, bUsed false; cost added
+  first. Original kept in lasting "party"[map]; a 10 s loop marks it started, gives the slot back (own values,
+  bUsed as it was) once it stops running, or after 120 s if it never started. Leaves a slot alone if it no
+  longer holds the party (new season / older save). Checked live first: writing slot fields and
+  DisplayName = FText("Apres Party" with accent) both stick and read back. Offline: test-party.ts 15 PASS.
+  While a slot is borrowed, that campaign's own key (e.g. "campaign powder") finds nothing.
 

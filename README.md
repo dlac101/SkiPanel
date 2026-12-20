@@ -51,7 +51,7 @@ Page 2 ("More"):
 | 1 (green) | Ticket max, Ticket normal, Almost level | Ticket price and demand |
 | 2 (blue) | Powder day ⏻ (does nothing: the game locks that setting; the key reports it) | Snowmaking |
 | 3 (orange) | Staff x2/bldg ⏻, Daylight trails ⏻, Calm winds ⏻ (blue), **Lights** (live: the selected trail and how lit it is; press lights it: free Tower Lights + trees cleared in front, can't be undone) | Wind speed, lifts slowed by wind |
-| 4 (purple) | **◀ Previous page**, More guests ⏻ (season guest demand x2), Powder Chasers, VIP ads, Après Party (each launches that campaign free), Ads +24h | Campaigns running |
+| 4 (purple) | **◀ Previous page**, More guests ⏻ (season guest demand x2), Powder Chasers, VIP ads (each launches that campaign free), Après Party (free, any season: borrows an idle campaign slot when the season has no party), Ads +24h | Campaigns running |
 
 ⏻ = toggle: the key gets a coloured frame and a white dot while that is on in the game, and a press turns it off again.
 A key flashes a tick when SkiPanel ran the command and a warning triangle when it failed or the game isn't running.
@@ -103,7 +103,7 @@ logs: `%APPDATA%\Elgato\StreamDeck\Plugins\com.dlac101.skipanel.sdPlugin\logs`. 
 | `sp guests rich [x]` | Every guest on the mountain gets at least x times their starting budget (default 3) | No |
 | `sp guests more [x]\|off` | Scale the season's guest demand (every month, default x2), which sets each day's guest target; extra guests come from the next arrival wave. Off restores the game's values | No |
 | `sp powderday [0-1]\|off` | Would force today's powder-day rush, but the game locks that console variable in the release build, so it only reports that | No |
-| `sp campaign [list]`, `sp campaign <number\|name>`, `sp campaign extend [hours]` | List this season's marketing campaigns, launch one free (even if already used), extend running ones (default 24 h) | No |
+| `sp campaign [list]`, `sp campaign <number\|name>`, `sp campaign party`, `sp campaign extend [hours]` | List this season's marketing campaigns, launch one free (even if already used), throw an Après Party in any season (`apres` works too; borrows the cheapest idle slot, +16% guests, après crowd, 8 h, and gives it back afterwards), extend running ones (default 24 h) | No |
 | `sp tickets [price\|max\|neutral] [day\|half\|night]` | Ticket prices and demand; set a price (neutral = no demand loss) | No |
 | `sp status` | Everything at a glance | Yes |
 | `sp help` | List commands | Yes |

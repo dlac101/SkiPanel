@@ -179,7 +179,7 @@ local okCmd, errCmd = pcall(function()
     end)
 
     -- Marketing and tickets
-    commands.add("campaign", "sp campaign [list] | <number|name> (free) | extend [hours=24]", function(args)
+    commands.add("campaign", "sp campaign [list] | <number|name> (free) | party (Apres Party, any season) | extend [hours=24]", function(args)
         local action = (args[1] or ""):lower()
         if action == "" or action == "list" then return marketing.listCampaigns() end
         if action == "extend" then return marketing.extend(args[2]) end
@@ -237,6 +237,10 @@ local okCmd, errCmd = pcall(function()
     -- Calm winds keeps new forecast slots capped (and puts slots' own wind back after switching off).
     local okWind, errWind = pcall(wind.start)
     if not okWind then log("Calm winds failed to start: " .. tostring(errWind)) end
+
+    -- The Apres Party gives a borrowed campaign slot back once it's over.
+    local okParty, errParty = pcall(marketing.start)
+    if not okParty then log("Apres Party check failed to start: " .. tostring(errParty)) end
 
     -- After a reload in the same game run: put back the holds and loops SkiPanel had running. The game kept
     -- the changed values themselves; their originals came back with the saved sections.
