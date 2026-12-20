@@ -52,6 +52,7 @@ local okCmd, errCmd = pcall(function()
     local wind = require("skipanel.features.wind")
     local snowmaking = require("skipanel.features.snowmaking")
     local usage = require("skipanel.features.usage")
+    local lifts = require("skipanel.features.lifts")
 
     local function onOff(word, default)
         if word == nil then return default end
@@ -149,6 +150,17 @@ local okCmd, errCmd = pcall(function()
             return lights.place(query)
         end
         return lights.status(args[1] and table.concat(args, " ") or nil)
+    end)
+
+    commands.add("lifts", "sp lifts [fast <name|all> [seconds] | normal <name|all>] (more chairs on a chairlift's cable)", function(args)
+        local action = (args[1] or ""):lower()
+        if action == "fast" then
+            local secs = tonumber(args[#args]) and #args > 2 and args[#args] or nil
+            local last = secs and #args - 1 or #args
+            return lifts.fast(table.concat(args, " ", 2, last), secs)
+        end
+        if action == "normal" then return lifts.normal(table.concat(args, " ", 2)) end
+        return lifts.status()
     end)
 
     commands.add("usage", "sp usage [on|off|now] (trail and lift usage log, one line per quarter game hour)", function(args)
@@ -266,6 +278,10 @@ local okCmd, errCmd = pcall(function()
     -- Usage log: trail and lift use every quarter game hour (skipanel/features/usage.lua).
     local okUsage, errUsage = pcall(usage.start)
     if not okUsage then log("Usage log failed to start: " .. tostring(errUsage)) end
+
+    -- Faster chairs: re-applied after a save is loaded (skipanel/features/lifts.lua).
+    local okLifts, errLifts = pcall(lifts.start)
+    if not okLifts then log("Faster chairs check failed to start: " .. tostring(errLifts)) end
 
     -- The Apres Party gives a borrowed campaign slot back once it's over.
     local okParty, errParty = pcall(marketing.start)
