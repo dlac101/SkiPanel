@@ -23,6 +23,8 @@ export type GameState = {
 	lights?: { selected?: string; lit?: number; same?: number };
 	blowers?: { selected?: string; covered?: number; same?: number };
 	lifts?: { selected?: string; interval?: number; own?: number; wait?: number; same?: number };
+	/** The trail open in the trail panel; armed = seconds left to press again, with what would go. */
+	demolish?: { selected?: string; same?: number; armed?: number; lights?: number; blowers?: number };
 	snow?: { count: number; blowing: number; free: boolean; boost: number };
 	staff?: { tireless: boolean; noBreakdowns: boolean; xpFactor: number; restFactor?: number; perBuilding?: number; promotions?: number };
 	speed?: { paused: boolean; heldRate?: number };

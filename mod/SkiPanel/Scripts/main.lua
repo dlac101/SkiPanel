@@ -166,11 +166,12 @@ local demolish = require("skipanel.features.demolish")
         return lifts.status()
     end)
 
-    commands.add("demolish", "sp demolish <trail> [confirm] (trail = full name, id or selected; also removes the Tower Lights and snowblowers that serve only it; look first, then confirm)", function(args)
+    commands.add("demolish", "sp demolish <trail> [confirm] | press (trail = full name, id or selected; also removes the Tower Lights and snowblowers that serve only it; look first, then confirm; press = the Stream Deck key: twice within 10 s on the selected trail)", function(args)
         local words = {}
         for i, a in ipairs(args) do words[i] = a end
         local confirm = #words > 1 and words[#words]:lower() == "confirm"
         if confirm then table.remove(words) end
+        if #words == 1 and words[1]:lower() == "press" then return demolish.press() end
         return demolish.run(table.concat(words, " "), confirm)
     end)
 
@@ -270,6 +271,7 @@ local demolish = require("skipanel.features.demolish")
                 staff = staff.state,
                 speed = time.state,
                 guests = guests.state,
+                demolish = demolish.state,
             }, {
                 dir = cfg.stream_deck_link_dir,
                 interval_ms = cfg.stream_deck_link_interval_ms,

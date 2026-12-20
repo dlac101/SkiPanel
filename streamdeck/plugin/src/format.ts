@@ -2,7 +2,7 @@
 // key; up to 4 lines).
 import type { GameState } from "./link.js";
 
-export const DISPLAYS = ["money", "level", "weather", "wind", "lights", "blowers", "trails", "snow", "guests", "tickets", "campaigns", "speed", "staff", "promote", "chairs"] as const;
+export const DISPLAYS = ["money", "level", "weather", "wind", "lights", "blowers", "trails", "snow", "guests", "tickets", "campaigns", "speed", "staff", "promote", "chairs", "demolish"] as const;
 export type Display = (typeof DISPLAYS)[number];
 
 /**
@@ -149,6 +149,17 @@ export function title(display: Display, state: GameState | undefined): string {
 			const changed = l.interval !== undefined && l.own !== undefined && l.interval < l.own - 0.01;
 			const wait = !l.wait ? "no line" : l.wait >= 60 ? `wait ${Math.round(l.wait / 60)}m` : `wait ${l.wait}s`;
 			return `Chairs ▲\n${name}\n${secs(l.interval)}${changed ? "*" : ""}\n${wait}`;
+		}
+		case "demolish": {
+			// Press once to arm (SkiPanel looks); press again while armed to demolish the trail and its own gear.
+			const d = state.demolish;
+			if (!d) return "Demolish\n?";
+			if (!d.selected) return "Demolish\nselect\na trail";
+			const name = shortTrail(d.selected);
+			if (d.same) return `Demolish\n${name}\n${d.same} same\nname!`;
+			if (d.armed === undefined) return `Demolish\n${name}`;
+			const gear = [d.lights && `${d.lights}L`, d.blowers && `${d.blowers}B`].filter(Boolean).join(" ") || "no gear";
+			return `AGAIN ${d.armed}s\n${name}\n-${gear}`;
 		}
 	}
 }

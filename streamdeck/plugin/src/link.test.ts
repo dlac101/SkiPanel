@@ -45,6 +45,12 @@ test("titles", () => {
 	expect(title("chairs", base({ lifts: { selected: "Nova", same: 2 } }))).toBe("Chairs\nNova\n2 same\nname!");
 	expect(title("chairs", base({ lifts: {} }))).toBe("Chairs ▲\nselect\na lift");
 	expect(title("chairs", base({}))).toBe("Chairs ▲\n?");
+	expect(title("demolish", base({}))).toBe("Demolish\n?");
+	expect(title("demolish", base({ demolish: {} }))).toBe("Demolish\nselect\na trail");
+	expect(title("demolish", base({ demolish: { selected: "Harebell Creek" } }))).toBe("Demolish\nHarebell\nCreek");
+	expect(title("demolish", base({ demolish: { selected: "Harebell Creek", armed: 8, lights: 7, blowers: 2 } }))).toBe("AGAIN 8s\nHarebell\nCreek\n-7L 2B");
+	expect(title("demolish", base({ demolish: { selected: "Upper Fang", armed: 0, lights: 0, blowers: 0 } }))).toBe("AGAIN 0s\nUpper\nFang\n-no gear");
+	expect(title("demolish", base({ demolish: { selected: "Easy Street", same: 2 } }))).toBe("Demolish\nEasy\nStreet\n2 same\nname!");
 	expect(shortTrail("Shorty's Escape")).toBe("Shorty's\nEscape");
 	expect(shortTrail("Pika Romp")).toBe("Pika\nRomp");
 	expect(shortTrail("Ice Ice Baby")).toBe("Ice Ice\nBaby");
