@@ -319,3 +319,19 @@
   user's 21:48 press hit the old code: "no campaign called 'apres'").
 - User pressed Promote 2026-12-19: "promote works great" (BP_RequestPromoteStaff works live).
 
+## Auto snowmaking for a trail (user asked 2026-12-19; read only so far)
+
+- ASnowblowerActor (BP_Snowblower_C, /Game/Blueprints/Buildings/BP_Snowblower.BP_Snowblower_C), 16 placed:
+  ConeLength 9000 cm, ConeHalfAngleDeg 50, SnowDepthPerGameHour 1.6, BlowDurationGameHours 1, TargetDepthCm
+  (30-168 as set), StartBelowTempC -2.2, bAutomationEnabled true, OperatingCostPerMinute 10. Setters:
+  SetTargetDepthCm, SetStartBelowTempC, SetAutomationEnabled, SetBlowing. Snow is simulated on the GPU
+  (USnowSimulationSubsystem render targets), so depth isn't readable from Lua. The panel groups blowers per
+  trail (USnowblowerPanelWidget.TrailGroup, "start trail group", "apply to group").
+- DepositDecal sits on the actor (no offset), size (5000, 9000, 9000), turns with the actor yaw: the cone
+  most likely points along the yaw. The player's blowers all have yaw in 90 degree steps; distance from the
+  nearest trail edge 3-24 m (typically 7-14 m) for 10 of them, 57-112 m for 5; several face away from the
+  nearest trail (90-170 deg off), so facing may matter less than thought, or they serve another trail.
+- Plan: reuse lights.plan with a cone test instead of a circle (and several aim angles per site), free
+  placement like the Tower Light, a "Snow" key for the selected trail. Next: place one test blower and have
+  the user look at its cone.
+
