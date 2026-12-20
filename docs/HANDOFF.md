@@ -27,6 +27,15 @@ The newest findings are appended at the end of this file, by date; this section 
   logger data, then a rebuild (steps in the shared notes folder, `usage-study.md`). Its picks: demolish 13
   Osprey/Harebell back-country trails; Mellow Lane / Harebell Creek are dead because their lifts are; Home Free
   carries 32% of runs; light the Whirlwind pod; Dec-Jan Y2 run counts look broken (unexplained).
+- Demolished 2026-12-19 ~00:00 at the user's request (by hand through the dev bridge): the 13 back-country trails
+  (Hold My Pole 47, Lucky Refuge 58, First Chair 59, Sketchy Ledge 60, Avalanche Slot 61, Old Joe's Wipeout 62,
+  Sweet Spot 63, Sunset Alley 64, Easy Point 65, Hilde's Freefall 66, Crystal Hideaway 67, Abominable 68, Upper
+  Fang 69), then the 5 Tower Lights that lit only Lucky Refuge. Every other light and blower nearby still reaches a
+  kept trail. Left for the user: buildings by the old First Chair (counter bar, maintenance shed, picnic tables,
+  heaters). Not checked: the corridors in game, and that a save + load keeps them gone.
+- `sp demolish <trail> [confirm]` (`features/demolish.lua`, built 2026-12-20, offline test 19/19, NOT yet loaded or
+  tried live; the game was closed). Same calls as above. Try first: `sp demolish <some trail>` without confirm
+  (read only) and check the lists it gives look right.
 - Re-light the under-lit night trails with the new model (Lights key per trail): Snowy Wall 20%, Easy Street 42,
   Ice Ice Baby 48, Snow Angel 53, Pika 61, Lucky Refuge 62, Hoss 63, Chillax 66, Eagle 68, Crystal 69, Fuzzy 71,
   Icy Wander 76, Frosty 76. Then point Daylight trails at `coverage`.
@@ -470,6 +479,21 @@ The newest findings are appended at the end of this file, by date; this section 
 
 - Loaded 23:28 (clean): tower reach 3700, fan 80; sp lights reads Home Free 89%, Snowy Wall 20%. Trail closes
   unchanged (18 at 21:00, 24 at 17:00), so the Daylight trails hold works.
+
+## Demolishing trails (2026-12-19/20)
+- `UTrailMapSubsystem:UnregisterTrail(id)` = demolish. Its broadcast reaches the game's own handlers (grooming,
+  guests, staff, hub connectivity, trail visuals): the trail line leaves `TrailVisualizationSubsystem.SpawnedTrailLines`
+  and no `TrailNodes[].ConnectedTrailIds` points at it. No charge, no refund, no UE4SS log errors (13 trails).
+- `AActor:K2_DestroyActor()` on a Tower Light: `PlaceableRegistrySubsystem.Buildings` and `AoESources` (both its
+  area effects) drop it at once, no invalid entries left; no charge or refund (5 lights).
+- The game's bulldoze UI: `UConfirmBulldozeDialogWidget`, `UBulldozeComponent` (not used). Placeables have
+  `GetRefundValue()` (820 for a Tower Light, 6200 for a snowblower) and `UEconomySubsystem:RequestRefundExpense
+  (Amount, EExpenseCategory)`; `sp demolish` refunds nothing since SkiPanel's own lights and blowers were free.
+- `sp demolish` (`features/demolish.lua`): "reaches only this trail" = covers some sample of it (every 5 m, five
+  lines across) and none of any other trail; Tower Light = the measured 37 m +-80 deg fan, snowblower = its full
+  cone (ConeLength, ConeHalfAngleDeg). Other trails are first rejected by a box round their curves. Closes the
+  game's trail panel if it shows the trail, then unregisters it and checks it is gone. Exact name, id or
+  `selected` only; `confirm` within 120 s of a preview of the same trail.
 
 ## Trail opening time (2026-12-19, loaded in game)
 - `sp trails opening <time>` (trails.lua `setAllOpenHour`, `parseHour`): every trail's OpenHour to one time,

@@ -53,6 +53,7 @@ local okCmd, errCmd = pcall(function()
     local snowmaking = require("skipanel.features.snowmaking")
     local usage = require("skipanel.features.usage")
     local lifts = require("skipanel.features.lifts")
+local demolish = require("skipanel.features.demolish")
 
     local function onOff(word, default)
         if word == nil then return default end
@@ -163,6 +164,14 @@ local okCmd, errCmd = pcall(function()
         if action == "faster" then return lifts.faster(args[2] and table.concat(args, " ", 2) or nil) end
         if action == "slower" then return lifts.slower(args[2] and table.concat(args, " ", 2) or nil) end
         return lifts.status()
+    end)
+
+    commands.add("demolish", "sp demolish <trail> [confirm] (trail = full name, id or selected; also removes the Tower Lights and snowblowers that serve only it; look first, then confirm)", function(args)
+        local words = {}
+        for i, a in ipairs(args) do words[i] = a end
+        local confirm = #words > 1 and words[#words]:lower() == "confirm"
+        if confirm then table.remove(words) end
+        return demolish.run(table.concat(words, " "), confirm)
     end)
 
     commands.add("usage", "sp usage [on|off|now] (trail and lift usage log, one line per quarter game hour)", function(args)
