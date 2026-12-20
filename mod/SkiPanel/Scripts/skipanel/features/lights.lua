@@ -16,13 +16,15 @@ M.LIT_ENOUGH = 0.9 -- a trail at least this lit counts as lit (daylight hours le
 
 -- Where a placed light stands: this far outside the trail edge, scaled by the trail's width. Set by eye with the
 -- user on Frosty Lane (25 m wide): 2 m and 5 m looked too close, 7 m (0.28 x width) looked right. Never under
--- MIN_EDGE_GAP_CM, so the Tower Light's 5 m footprint (BuildingRadius 500) stays off narrow trails.
+-- MIN_EDGE_GAP_CM, so the Tower Light's 5 m footprint (BuildingRadius 500) stays off narrow trails. Never over
+-- MAX_EDGE_GAP_CM: on 69 m Home Free 0.28 x width put the lights 19.4 m back, too far for the user (2026-12-19).
 M.EDGE_GAP_RATIO = 0.28
 M.MIN_EDGE_GAP_CM = 300
+M.MAX_EDGE_GAP_CM = 1000
 
 -- Gap in cm between the trail edge and a light's centre, for a corridor `widthCm` wide.
 function M.edgeGap(widthCm)
-    return math.max(M.MIN_EDGE_GAP_CM, M.EDGE_GAP_RATIO * widthCm)
+    return math.min(M.MAX_EDGE_GAP_CM, math.max(M.MIN_EDGE_GAP_CM, M.EDGE_GAP_RATIO * widthCm))
 end
 local STEP_CM = 1000
 
@@ -156,6 +158,10 @@ M.TOWER_RADIUS_CM = 5000
 M.PLAN_STEP_CM = 500
 M.MAX_PLACE = 60
 M.NEAR_GAP = 0.9 -- a site may come no closer than this share of the planned gap to any part of the trail
+-- When no site at the planned gap can be used for a dark spot (steep ground, buildings), these further distances
+-- out are tried before giving up on it. Shorty's Escape was left 82% lit with 44 spots refused for slope at the
+-- planned gap (2026-12-19), short of LIT_ENOUGH, so its hours weren't extended.
+M.FALLBACK_EXTRA_CM = { 500, 1000, 1500 }
 
 -- What a placed thing covers. A light: a circle of `radius`, standing edgeGap(width) out, facing the trail.
 -- A shape has: gap(widthCm) -> cm outside the edge; aims = degrees added to the square-to-trail facing (each
@@ -248,6 +254,7 @@ function M.plan(curves, sources, siteOk, radius, shape)
             if not p.lit and not p.skip then target, targetIndex = p, i; break end
         end
         if target == nil then break end
+        local function candidatesAt(extra)
         local candidates = {}
         for si, st in ipairs(stations) do
             if math.abs(st.s - target.s) <= reach then
@@ -257,7 +264,7 @@ function M.plan(curves, sources, siteOk, radius, shape)
                 while hi < #stations and stations[hi + 1].s - st.s <= reach do hi = hi + 1 end
                 local loS = stations[lo].first
                 local hiS = (hi < #stations) and (stations[hi + 1].first - 1) or #samples
-                local off = st.half + shape.gap(st.w)
+                local off = st.half + shape.gap(st.w) + extra
                 for _, side in ipairs({ -1, 1 }) do
                     local x, y = st.x + st.nx * off * side, st.y + st.ny * off * side
                     if clearOfTrail(x, y) then
@@ -281,9 +288,14 @@ function M.plan(curves, sources, siteOk, radius, shape)
             if a.s ~= b.s then return a.s > b.s end
             return math.abs(a.aim) < math.abs(b.aim)
         end)
+        return candidates
+        end
         local chosen = nil
-        for _, cand in ipairs(candidates) do
-            if siteAccepted(cand.site.x, cand.site.y) then chosen = cand; break end
+        for _, extra in ipairs({ 0, table.unpack(shape.fallbacks or M.FALLBACK_EXTRA_CM) }) do
+            for _, cand in ipairs(candidatesAt(extra)) do
+                if siteAccepted(cand.site.x, cand.site.y) then chosen = cand; break end
+            end
+            if chosen ~= nil then break end
         end
         if chosen == nil then
             target.skip = true

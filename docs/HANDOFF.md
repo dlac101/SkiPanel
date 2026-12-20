@@ -360,3 +360,18 @@
   (6 Maintenance, 5 Groomer, 4 Ski Patrol, 3 Liftie), the 9 left over gone. So: a fresh list of ~18-19, all
   roles mixed, once a day at midnight. No reflected call to force it.
 
+## Light gap cap, Home Free move, Shorty's Escape (2026-12-19)
+
+- lights.edgeGap capped at MAX_EDGE_GAP_CM 1000 (user: "cap the light gap at 10m"); 25 m trail still 7 m.
+- lights.plan: when no candidate at the planned gap is accepted for a dark spot, FALLBACK_EXTRA_CM 5/10/15 m
+  further out are tried (shape.fallbacks for others). Unchanged results where the gap works (test-plan.ts).
+  Not loaded yet (needs a reload); live planning tried via dofile of the new file.
+- Moved Home Free's lights (SetMobility 2, K2_SetActorLocation / Rotation, SetMobility 0) from 19.4 m to
+  10 m: 36 at 10.0 m, 1 at 15 m (fallback), aim within 1 deg; 4 at 19.4 m left (nearer another trail). Trees
+  felled 0. Home Free lit 68% -> 95%. Its close moved 17:00 -> 21:00 with lights._extendHours (night rule).
+  Slip: the move script ran twice (first run's output didn't show), and the second overwrote the undo file;
+  scratchpad homefree-undo.txt now holds approximate old spots (19.4 m out on the same line, z unknown).
+- Shorty's Escape (id 85): 82% lit, below LIT_ENOUGH 0.9, so its 17:00 close stayed (the player's own;
+  daylight on but no record). 44 dark spots refused (slope 51, building 4); with the fallbacks still 42
+  (slope 212): steep on both sides. Asked the user how to treat it.
+
