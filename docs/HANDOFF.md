@@ -355,4 +355,8 @@
   Calm winds (1, dcf9a5d9), Snow (2, e751d9b5), Wind live (6, 36566d9e), Snowmaking live (7). Row 3 (orange):
   Daylight trails (0, 1e118687), Lights (1, 8f9a4c8a), Staff x2/bldg (3, 1c802e5b), Promote (4, 395054f9),
   col 7 empty. 0-based columns.
+- Hiring pool, watch 2 result: pool 19 at day-20 00:40; 10 hired through the day (left 10:03-15:30); then at the
+  next day change (first seen 02:28, total 482.5; midnight = 480) the whole list was replaced: 18 new
+  (6 Maintenance, 5 Groomer, 4 Ski Patrol, 3 Liftie), the 9 left over gone. So: a fresh list of ~18-19, all
+  roles mixed, once a day at midnight. No reflected call to force it.
 
