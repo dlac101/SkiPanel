@@ -419,3 +419,5 @@
   Mellow 97, Falcon 98, Crispy 98.
 - Not done: the planner never places on the trail itself; a centre row for wide trails would be the next step.
 
+- Loaded 23:28 (clean): tower reach 3700, fan 80; sp lights reads Home Free 89%, Snowy Wall 20%. Trail closes
+  unchanged (18 at 21:00, 24 at 17:00), so the Daylight trails hold works.
