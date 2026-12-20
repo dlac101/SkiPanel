@@ -391,4 +391,18 @@
   so they said "nothing to place". The user renamed id 123 to Chillax Run; then it worked.
 - Guard (not loaded yet): lights.findTrail errors "N trails are called 'X': rename one" when the name repeats;
   lights.state / snowmaking.state return same = N, and the keys show "Lights / <name> / 2 same / name!".
+- Duplicate-name guard loaded 23:20 (clean).
+- "Home Free too dark" study (read only, 23:2x, night): FGuestHotState (GuestSimulationSubsystem.GuestsHot) has
+  WorldPosition, CurrentTrailId and bLitByFixture - the game's own lit test; FGuestState.Hints has bOnDarkTrail
+  and DarkExposure. 1470 samples of guests near Tower Lights (none within 40 m of another light kind), fitted:
+  a Tower Light lights ~37 m from its base, front half only (half-angle 75-90 fits the same, 89% agreement;
+  circle centred ahead fits no better). Lit share by distance in front: 100% to 30 m, ~75% 30-35, ~40% 35-40,
+  ~0 past 40. SkiPanel's model (50 m EffectRadius, all round) agrees 50%: it never says dark, too optimistic.
+  Other kinds: BP_LampPost_C radius 30 m (25 placed), BarrierLightAnchorActor 10 m (59), Tower 50 m (158).
+- Game-like coverage (Tower = 37 m fan +-75, others 0.74 x radius; centre, edges and quarter lines every 5 m):
+  Home Free 65% (SkiPanel 94), Shorty 54 (82), Easy Street 41 (99), Snowy Wall 20, Snow Angel 49, Falcon 58,
+  Lucky Refuge 58, Hoss 60, Pika 60, Chillax 67, Mellow 96, Crispy 98, most others 64-78.
+- Home Free is 69 m wide: centre line 34.5 m from each edge, at the light's limit. Re-plan with the game-like
+  shape: ~40 more lights, 66% -> 80%, ~270 centre samples unreachable at any set-back (10/5/3/1.5 m alike).
+  4 Tower Lights (and 5 barrier lights) already stand inside some trail corridor, so on-trail may be allowed.
 
