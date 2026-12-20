@@ -2,7 +2,7 @@
 // key; up to 4 lines).
 import type { GameState } from "./link.js";
 
-export const DISPLAYS = ["money", "level", "weather", "wind", "lights", "blowers", "trails", "snow", "guests", "tickets", "campaigns", "speed", "staff", "promote"] as const;
+export const DISPLAYS = ["money", "level", "weather", "wind", "lights", "blowers", "trails", "snow", "guests", "tickets", "campaigns", "speed", "staff", "promote", "chairs"] as const;
 export type Display = (typeof DISPLAYS)[number];
 
 /**
@@ -137,6 +137,13 @@ export function title(display: Display, state: GameState | undefined): string {
 			const n = state.staff?.promotions;
 			if (n === undefined) return "Promote\n?";
 			return n > 0 ? `Promote\n${n} ready` : "Promote\nnobody\nready";
+		}
+		case "chairs": {
+			const l = state.lifts;
+			if (!l) return "Chairs\n?";
+			const faster = l.slower === 0 && l.faster > 0 ? "all fast" : l.faster > 0 ? `${l.faster} fast` : "normal";
+			const wait = l.wait >= 60 ? `wait ${Math.round(l.wait / 60)}m` : l.wait > 0 ? `wait ${l.wait}s` : "no lines";
+			return `Chairs\n${faster}\n${wait}`;
 		}
 	}
 }

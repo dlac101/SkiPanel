@@ -455,3 +455,7 @@
 
 - Faster chairs loaded 00:03 (c4dad45, clean): sp lifts fast nova chair / uplift -> both 55 chairs at 5.3 s,
   remembered in lasting section "fastchairs" (orig from DT_BuildingEconomy). Quad A = Nova Chair, B = Uplift.
+- Chairs key: page 2 row 2 col 5 (32b7cdcf, resort.svg, display "chairs", press `lifts fast all`). lifts.state()
+  -> { faster, slower, wait, waitLift } (guest queue walk, cached 10 s); "Chairs / 2 fast / wait 4m". Plugin
+  installed; SkiPanel side needs a reload.
+

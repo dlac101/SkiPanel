@@ -140,6 +140,7 @@ function M.fast(query, seconds)
         end
     end
     saved.save()
+    stateCache = nil
     return string.format("Faster chairs (one every %.1f s, kept across loads): %s.", interval, table.concat(parts, ", "))
 end
 
@@ -156,6 +157,7 @@ function M.normal(query)
         end
     end
     saved.save()
+    stateCache = nil
     if #parts == 0 then return "No faster chairs there to undo." end
     return "Chairs back to normal: " .. table.concat(parts, ", ") .. "."
 end
@@ -187,6 +189,43 @@ function M.status()
     table.sort(rows)
     if #rows == 0 then return "No chairlifts." end
     return "Chairlifts: " .. table.concat(rows, "; ")
+end
+
+-- Live values for the Stream Deck link: { faster = lifts with faster chairs, slower = chairlifts that could
+-- still get them, wait = the longest estimated lift wait in seconds, waitLift = its name }. Counting queues
+-- walks every guest, so it is cached for STATE_CACHE_S.
+M.STATE_CACHE_S = 10
+local stateCache, stateAt = nil, -math.huge
+function M.state()
+    if stateCache ~= nil and os.clock() - stateAt < M.STATE_CACHE_S then return stateCache end
+    local queued = {}
+    local gs = FindFirstOf("GuestSimulationSubsystem")
+    if gs ~= nil and gs:IsValid() then
+        gs.Guests:ForEach(function(_, e)
+            local q = e:get().QueueLiftId
+            if q ~= nil and (q.A ~= 0 or q.B ~= 0 or q.C ~= 0 or q.D ~= 0) then
+                local k = idKey(q)
+                queued[k] = (queued[k] or 0) + 1
+            end
+        end)
+    end
+    local s = { faster = 0, slower = 0, wait = 0 }
+    for _, l in ipairs(allLifts()) do
+        if M.CHAIRLIFTS[l.type] then
+            if F[l.map] and F[l.map][l.key] then
+                s.faster = s.faster + 1
+            elseif (ownInterval(l.type) or l.actor:GetDispatchIntervalSeconds()) > M.FAST_INTERVAL_S + 0.01 then
+                s.slower = s.slower + 1
+            end
+        end
+        local q = queued[l.key] or 0
+        if q > 0 then
+            local ok, w = pcall(function() return l.actor:GetEstimatedQueueWaitSeconds(q) end)
+            if ok and w > s.wait then s.wait, s.waitLift = math.floor(w + 0.5), l.name end
+        end
+    end
+    stateCache, stateAt = s, os.clock()
+    return s
 end
 
 local loop = nil

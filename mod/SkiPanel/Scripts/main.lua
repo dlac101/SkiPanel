@@ -252,6 +252,7 @@ local okCmd, errCmd = pcall(function()
                 wind = wind.state,
                 lights = lights.state,
                 blowers = snowmaking.state,
+                lifts = lifts.state,
                 trails = trails.state,
                 snow = snow.state,
                 marketing = marketing.state,
