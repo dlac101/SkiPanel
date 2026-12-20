@@ -380,4 +380,6 @@
 - Offline tests updated for today's changes: test-daylight gap check (cap), test-features2 econ stub
   GetFullName (Apres Party map key); old More guests / Powder day checks dropped from test-features2 and
   test-saved (guests.target was replaced by guests.more in the More guests session). All suites pass.
+- Loaded 22:45 (clean): LIT_ENOUGH 0.8, gap cap 10 m, fallbacks live. Shorty's Escape close moved
+  17:00 -> 21:00 with lights._extendHours.
 
