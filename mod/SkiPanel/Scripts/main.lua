@@ -146,7 +146,7 @@ local okCmd, errCmd = pcall(function()
     end)
 
     -- Staff (session-only settings)
-    commands.add("staff", "sp staff <tireless|nobreakdowns> [on|off] | xp|wages|rest|perbuilding <factor>|off", function(args)
+    commands.add("staff", "sp staff <tireless|nobreakdowns> [on|off] | xp|wages|rest|perbuilding <factor>|off | promote (everyone ready)", function(args)
         local action = (args[1] or ""):lower()
         local factor = args[2] and args[2]:lower() or nil
         if action == "tireless" then return staff.tireless(onOff(args[2], true)) end
@@ -155,6 +155,7 @@ local okCmd, errCmd = pcall(function()
         if action == "wages" then return staff.wageMultiplier(factor == "off" and 1 or factor) end
         if action == "rest" then return staff.fastRest(factor or 10) end
         if action == "perbuilding" then return staff.perBuilding(factor or 2) end
+        if action == "promote" then return staff.promoteAll() end
         return staff.status()
     end)
 

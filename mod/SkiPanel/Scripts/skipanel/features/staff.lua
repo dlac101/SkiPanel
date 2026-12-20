@@ -131,6 +131,93 @@ function M.perBuilding(factor)
 end
 
 -- Live values for the Stream Deck link: which SkiPanel staff tweaks are on.
+-- Promotions ----------------------------------------------------------------
+-- Read live 2026-12-19: UStaffSubsystem:GetRoster() (Lua table of FStaffMember, :get()), each with
+-- bPromotionAvailable, Role, ID, DisplayName; GetPromotableTraits(ID) lists the traits they may take (the five
+-- universal ones plus their role's own they don't hold); CountPromotionsAvailable(). BP_RequestPromoteStaff
+-- (ID, trait) is queued like the other BP_Request calls. A promotion raises the wage (PromotionWagePercent),
+-- as a promotion by hand does.
+local T = {
+    Mentor = 1, PatrolFieldMedic = 2, PatrolAvalancheEye = 3, PatrolFirstResponder = 4, PatrolSafetyHawk = 5,
+    LiftieQuickHands = 6, LiftieGreeter = 7, LiftieSkiBum = 8, LiftieDispatcher = 9, GroomerGearhead = 10,
+    GroomerNightOwl = 11, GroomerLeadFoot = 12, GroomerHeavyHauler = 13, MaintQuickFix = 14,
+    MaintJackOfAllTrades = 15, MaintWorkhorse = 16, MaintPreventive = 17, FastLearner = 18, Tireless = 19,
+    FleetFooted = 20, QuickRester = 21, MaintSnowHand = 22,
+}
+local TRAIT_NAMES = {
+    [1] = "Mentor", [2] = "Field Medic", [3] = "Avalanche Eye", [4] = "First Responder", [5] = "Safety Hawk",
+    [6] = "Quick Hands", [7] = "Greeter", [8] = "Ski Bum", [9] = "Dispatcher", [10] = "Gearhead",
+    [11] = "Night Owl", [12] = "Lead Foot", [13] = "Heavy Hauler", [14] = "Quick Fix", [15] = "Jack of All Trades",
+    [16] = "Workhorse", [17] = "Preventive", [18] = "Fast Learner", [19] = "Tireless", [20] = "Fleet Footed",
+    [21] = "Quick Rester", [22] = "Snow Hand",
+}
+M.TRAIT = T
+M.TRAIT_NAMES = TRAIT_NAMES
+
+-- The player's pick (2026-12-19): guests happier and things fixed faster first; stamina last, since SkiPanel
+-- handles stamina. Role order (0 Ski Patrol, 1 Liftie, 2 Groomer, 3 Maintenance), then everyone's.
+M.PROMOTE_ORDER = {
+    [0] = { T.PatrolFieldMedic, T.PatrolSafetyHawk, T.PatrolAvalancheEye },
+    [1] = { T.LiftieGreeter, T.LiftieDispatcher, T.LiftieQuickHands },
+    [2] = { T.GroomerGearhead, T.GroomerLeadFoot, T.GroomerHeavyHauler },
+    [3] = { T.MaintQuickFix, T.MaintJackOfAllTrades, T.MaintPreventive, T.MaintSnowHand },
+}
+M.PROMOTE_THEN = { T.FleetFooted, T.FastLearner, T.PatrolFirstResponder, T.GroomerNightOwl, T.MaintWorkhorse,
+    T.Mentor, T.Tireless, T.QuickRester }
+
+local function values(list)
+    local t = {}
+    if list == nil then return t end
+    local function add(v)
+        if type(v) == "userdata" or type(v) == "table" then
+            if v.get then v = v:get() end
+        end
+        t[#t + 1] = v
+    end
+    if type(list) == "table" then
+        for _, v in ipairs(list) do add(v) end
+    elseif list.ForEach then
+        list:ForEach(function(_, v) add(v) end)
+    end
+    return t
+end
+
+-- The trait to give someone of `role` who may take any of `options` (a list of trait numbers).
+function M.pickTrait(role, options)
+    local can = {}
+    for _, v in ipairs(options) do can[v] = true end
+    for _, list in ipairs({ M.PROMOTE_ORDER[role] or {}, M.PROMOTE_THEN }) do
+        for _, t in ipairs(list) do
+            if can[t] then return t end
+        end
+    end
+    table.sort(options)
+    return options[1]
+end
+
+-- Promotes everyone who is ready, each with the first trait they can take in the order above.
+function M.promoteAll()
+    local ss = game.require("StaffSubsystem")
+    local done = {}
+    for _, item in ipairs(values(ss:GetRoster())) do
+        local m = item
+        if m.bPromotionAvailable then
+            local trait = M.pickTrait(m.Role, values(ss:GetPromotableTraits(m.ID)))
+            if trait ~= nil then
+                ss:BP_RequestPromoteStaff(m.ID, trait)
+                done[#done + 1] = m.DisplayName:ToString() .. ": " .. (TRAIT_NAMES[trait] or tostring(trait))
+            end
+        end
+    end
+    if #done == 0 then return "Nobody is ready for a promotion." end
+    return string.format("Promoting %d: %s.", #done, table.concat(done, ", "))
+end
+
+function M.promotionsReady()
+    local ok, n = pcall(function() return game.require("StaffSubsystem"):CountPromotionsAvailable() end)
+    return ok and n or nil
+end
+
 function M.state()
     local s = settings()
     local factor = 1
@@ -143,6 +230,7 @@ function M.state()
         xpFactor = factor,
         restFactor = S.rest or 1,
         perBuilding = S.perBuilding or 1,
+        promotions = M.promotionsReady(),
     }
 end
 

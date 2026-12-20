@@ -35,6 +35,10 @@ test("titles", () => {
 	expect(title("wind", base({ wind: { calm: true, cap: 10, mph: 12, slowed: 0 } }))).toBe("Wind\n12 mph\ncalm ≤10");
 	expect(watch(base({ wind: { calm: true, cap: 10, mph: 12, slowed: 0 } }), "wind.calm")).toBe(true);
 	expect(title("lights", base({ lights: {} }))).toBe("Lights\nselect\na trail");
+	const st = { tireless: false, noBreakdowns: false, xpFactor: 1 };
+	expect(title("promote", base({ staff: { ...st, promotions: 2 } }))).toBe("Promote\n2 ready");
+	expect(title("promote", base({ staff: { ...st, promotions: 0 } }))).toBe("Promote\nnobody\nready");
+	expect(title("promote", base({ staff: st }))).toBe("Promote\n?");
 	expect(title("lights", base({ lights: { selected: "Frosty Lane", lit: 100 } }))).toBe("Lights\nFrosty Lane\n100% lit");
 	expect(title("lights", base({ lights: { selected: "Old Joe's Wipeout", lit: 0 } }))).toBe("Lights\nOld Joe's W…\n0% lit");
 	expect(title("guests", base({ guests: { count: 87, happiness: 0.8, more: 2 } }))).toBe("87\nguests x2\n80% happy");

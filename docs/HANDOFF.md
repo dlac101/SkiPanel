@@ -312,4 +312,9 @@
   Patrol Field Medic > Safety Hawk > Avalanche Eye; Liftie Greeter > Dispatcher > Quick Hands; Groomer Gearhead >
   Lead Foot > Heavy Hauler; Maint Quick Fix > Jack of All Trades > Preventive > Snow Hand; then Fleet Footed >
   Fast Learner; stamina last (First Responder, Night Owl, Workhorse, Mentor, Tireless, Quick Rester).
+- Built and loaded 21:58: staff.lua M.promoteAll / pickTrait / promotionsReady (state staff.promotions);
+  `sp staff promote`; plugin display "promote" ("Promote / N ready"); deck page 2 row 3 col 5 (id 395054f9,
+  resort.svg, press: staff promote), showing "Promote / 2 ready". BP_RequestPromoteStaff not yet pressed live.
+  Offline: test-promote.ts 8 PASS. Same reload loaded the Apres Party (a7687c4); not yet pressed live (the
+  user's 21:48 press hit the old code: "no campaign called 'apres'").
 
