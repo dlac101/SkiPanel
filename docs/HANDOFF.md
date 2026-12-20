@@ -302,3 +302,14 @@
   DisplayName = FText("Apres Party" with accent) both stick and read back. Offline: test-party.ts 15 PASS.
   While a slot is borrowed, that campaign's own key (e.g. "campaign powder") finds nothing.
 
+## Auto-promote (user asked to plan, 2026-12-19; read only so far)
+
+- UStaffSubsystem: CountPromotionsAvailable(), GetRoster() (FStaffMember.bPromotionAvailable, Traits,
+  PromotionsApplied, ID), GetPromotableTraits(ID) (Lua table, :get()), BP_RequestPromoteStaff(ID, trait)
+  (queued, untested). Settings.TraitConfigs has each trait's role, universal / hire-only flag and description.
+  Live: 2 promotions ready, both Maintenance; each could pick 9 traits (5 universal + the role's own not held).
+- User values guest happiness and faster fixes; stamina matters less (SkiPanel tweaks it). Draft order:
+  Patrol Field Medic > Safety Hawk > Avalanche Eye; Liftie Greeter > Dispatcher > Quick Hands; Groomer Gearhead >
+  Lead Foot > Heavy Hauler; Maint Quick Fix > Jack of All Trades > Preventive > Snow Hand; then Fleet Footed >
+  Fast Learner; stamina last (First Responder, Night Owl, Workhorse, Mentor, Tireless, Quick Rester).
+
