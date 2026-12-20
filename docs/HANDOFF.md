@@ -349,4 +349,6 @@
   felled tree by tree inside the cone up to 3 m past the trail edge (toward the trail). Offline
   test-snowplan.ts: 13 blowers/km on 25 m, 23/km on 69 m, all PASS. Plugin display "blowers" ("Snow / <trail> /
   N% covered"), deck page 2 row 3 col 6 (id e751d9b5, weather.svg, press: blowers place selected).
+- Loaded 22:25 (clean). `sp blowers plan home free`: 5% covered now (the test blower), 36 snowblowers -> 100%,
+  no site refused, 0.11 s to plan. Nothing placed yet.
 
