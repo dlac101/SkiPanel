@@ -453,3 +453,5 @@
   - Live only: likely back to 8 s / 36 chairs on load (economy row FourPersonFixed dispatch 8.0). Not yet a
     SkiPanel feature. Usage study session started (usage.lua logger, b4f92f8), loaded 23:50.
 
+- Faster chairs loaded 00:03 (c4dad45, clean): sp lifts fast nova chair / uplift -> both 55 chairs at 5.3 s,
+  remembered in lasting section "fastchairs" (orig from DT_BuildingEconomy). Quad A = Nova Chair, B = Uplift.
