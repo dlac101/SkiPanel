@@ -33,9 +33,15 @@ The newest findings are appended at the end of this file, by date; this section 
   Fang 69), then the 5 Tower Lights that lit only Lucky Refuge. Every other light and blower nearby still reaches a
   kept trail. Left for the user: buildings by the old First Chair (counter bar, maintenance shed, picnic tables,
   heaters). Not checked: the corridors in game, and that a save + load keeps them gone.
-- `sp demolish <trail> [confirm]` (`features/demolish.lua`, built 2026-12-20, offline test 19/19, NOT yet loaded or
-  tried live; the game was closed). Same calls as above. Try first: `sp demolish <some trail>` without confirm
-  (read only) and check the lists it gives look right.
+- `sp demolish <trail> [confirm]` (`features/demolish.lua`, built 2026-12-20, offline test 19/19). Loaded 2026-12-20
+  15:48; previews checked live (Mellow Lane 3 lights to go / 10 kept, Harebell Creek 7+2 / 4, Lynx Noodle 8+4 / 3,
+  Home Free 57+25 / 28; 22-50 ms; partial name and empty `selected` refused). `confirm` not yet run by the command.
+- Game updated 2026-12-20 15:46 to Steam build 27537612, most likely Patch CL10036 (notes posted 2026-12-19 21:57
+  UTC; CL9963 had no notes). UE 5.8.4. SkiPanel loaded clean; status, lights, lifts, usage, blowers, wind, snow
+  answer normally; faster chairs re-applied. Relevant notes: guests skip an open run that only leads to closed
+  runs (panel: "Open, but the runs below are closed"), and a skier whose next run closes re-routes at the next
+  fork; staff may ride a lift whose top runs are all closed; staff promoted under the old curve restart at 0%;
+  autosave right after load waits for snow. Mod API 3 is about pak mod packs, not UE4SS. Types dump not regenerated.
 - Re-light the under-lit night trails with the new model (Lights key per trail): Snowy Wall 20%, Easy Street 42,
   Ice Ice Baby 48, Snow Angel 53, Pika 61, Lucky Refuge 62, Hoss 63, Chillax 66, Eagle 68, Crystal 69, Fuzzy 71,
   Icy Wander 76, Frosty 76. Then point Daylight trails at `coverage`.
