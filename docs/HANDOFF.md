@@ -374,4 +374,10 @@
 - Shorty's Escape (id 85): 82% lit, below LIT_ENOUGH 0.9, so its 17:00 close stayed (the player's own;
   daylight on but no record). 44 dark spots refused (slope 51, building 4); with the fallbacks still 42
   (slope 212): steep on both sides. Asked the user how to treat it.
+- User chose to lower the bar: lights.LIT_ENOUGH 0.9 -> 0.8 (trails.lua comment, README daylight row). Only
+  Shorty's Escape (82%) crosses it; mostly-lit trails now: 13 at 100%, Lucky Refuge 99, Hoss's Launch 97,
+  Home Free 95; below: Ice Ice Baby 75, Upper Kicker 59. Not loaded yet.
+- Offline tests updated for today's changes: test-daylight gap check (cap), test-features2 econ stub
+  GetFullName (Apres Party map key); old More guests / Powder day checks dropped from test-features2 and
+  test-saved (guests.target was replaced by guests.more in the More guests session). All suites pass.
 

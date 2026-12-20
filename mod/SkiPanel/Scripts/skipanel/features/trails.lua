@@ -5,7 +5,7 @@
 --   Bowls can't be groomed (ETrailShape.Bowl = 1), so they are skipped.
 -- Daylight hours: FTrailInfo has OpenHour, CloseHour and bNightSkiing, and guests on a trail without night
 -- skiing after dark complain it's too dark (FGuestState.bOnDarkTrail, DarkExposure; complaint TooDark = 49).
--- bNightSkiing stays false even on fully lit trails, so "unlit" means: no night skiing and less than 90% of the
+-- bNightSkiing stays false even on fully lit trails, so "unlit" means: no night skiing and less than 80% of the
 -- trail inside light zones (lights.lua). With daylight on, SkiPanel keeps every unlit trail's hours inside today's sunrise-sunset (rounded inward to
 -- the half hour, the game's step) through UTrailMapSubsystem:SetTrailHours, the call the game's trail panel uses, so the hours
 -- are part of the player's save. The player's own hours are remembered (lasting, per map and trail) and come

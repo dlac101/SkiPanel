@@ -12,7 +12,8 @@ local game = require("skipanel.game")
 local M = {}
 
 M.KIND_LIGHT = 3
-M.LIT_ENOUGH = 0.9 -- a trail at least this lit counts as lit (daylight hours leave it alone)
+M.LIT_ENOUGH = 0.8 -- a trail at least this lit counts as lit (daylight hours leave it alone). Was 0.9; lowered
+-- 2026-12-19 for Shorty's Escape, 82% lit with its dark spots on ground too steep for any Tower Light.
 
 -- Where a placed light stands: this far outside the trail edge, scaled by the trail's width. Set by eye with the
 -- user on Frosty Lane (25 m wide): 2 m and 5 m looked too close, 7 m (0.28 x width) looked right. Never under
