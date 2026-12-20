@@ -107,7 +107,9 @@ local function sync()
     local changed, limited, skipped, dirty = 0, 0, 0, false
     for _, trail in ipairs(list) do
         local cov = coverage[trail.id]
-        if cov ~= nil and cov.coverage >= lights.LIT_ENOUGH then trail.lit = true end
+        -- Held on the old measure (inside a light's EffectRadius) since 2026-12-19: on the real reach most trails
+        -- read 40-78% lit and would be cut back to daylight. Switch to cov.coverage once they are re-lit.
+        if cov ~= nil and (cov.zone or cov.coverage) >= lights.LIT_ENOUGH then trail.lit = true end
         local key = prefix .. trail.id
         local r = L.hours[key]
         if r ~= nil and (differs(trail.open, r.setOpen) or differs(trail.close, r.setClose)) then

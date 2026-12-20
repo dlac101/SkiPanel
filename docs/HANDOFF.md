@@ -405,4 +405,17 @@
 - Home Free is 69 m wide: centre line 34.5 m from each edge, at the light's limit. Re-plan with the game-like
   shape: ~40 more lights, 66% -> 80%, ~270 centre samples unreachable at any set-back (10/5/3/1.5 m alike).
   4 Tower Lights (and 5 barrier lights) already stand inside some trail corridor, so on-trail may be allowed.
+- User placed ~24 Tower Lights down Home Free's middle by hand (on-trail placement works) and says it's lit now.
+- Light model fixed (not loaded yet): lights.sources() gives each light r (lit reach), a facing fan (fx, fy, cos)
+  for BP_TowerLight_C (TOWER_LIT_CM 3700, TOWER_HALF_DEG 80) and zone (EffectRadius); other kinds round at
+  LIT_RANGE_RATIO 0.74 x EffectRadius (unmeasured). coverage() samples 5 lines (was 3). trailCoverage adds
+  zone = the old 50 m-circle measure. Planner default is towerShape (95% reach, 90% fan, aims 0/+-25):
+  ~29 lights per km on a 25 m trail (was 14); a 69 m trail can't be lit from its edges (centre skipped).
+- Daylight trails is ON, and is held on cov.zone (trails.lua) so it doesn't cut trails that now read 40-78%;
+  switch it to cov.coverage once trails are re-lit. extendHours (Lights key) uses the real coverage.
+- Live, with the new file dofile'd: Home Free 89% (game: 116 of 158 guests lit, model 121, agree 139).
+  Others: Upper Kicker 3, Snowy Wall 20, Easy Street 42, Ice Ice Baby 48, Snow Angel 53, Pika 61, Lucky 62,
+  Hoss 63, Chillax 66, Eagle 68, Crystal 69, Fuzzy 71, Icy Wander 76, Frosty 76, Harebell 83, Shorty 94,
+  Mellow 97, Falcon 98, Crispy 98.
+- Not done: the planner never places on the trail itself; a centre row for wide trails would be the next step.
 

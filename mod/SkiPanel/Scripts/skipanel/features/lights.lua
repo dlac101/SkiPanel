@@ -5,13 +5,24 @@
 --   FTrailInfo.Curve and AdditionalCurves are quadratic Beziers (StartPoint, ControlPoint, Endpoint) with
 --   CorridorWidth (EndCorridorWidth reads 0 = same width).
 --   FTrailInfo.bNightSkiing stayed false on trails that are fully lit, so the game doesn't set it from lights.
--- Coverage samples each trail every ~10 m across its centre line and both edges, in 2D (lights are on poles,
--- so height is ignored).
+-- Coverage samples each trail every ~10 m across five lines (centre, both edges, halfway to each), in 2D.
+--
+-- EffectRadius is NOT how far a light really lights (measured 2026-12-19, at night, from the game's own per-guest
+-- flag FGuestHotState.bLitByFixture in GuestSimulationSubsystem.GuestsHot, 1470 samples near Tower Lights):
+-- a Tower Light lights about 37 m from its base (all lit to 30 m, ~75% at 30-35, ~40% at 35-40, ~none past 40),
+-- and only in front of it (half-angle 75-90 deg fit equally; nothing behind). That fan agreed with the game for
+-- 89% of guests; the 50 m circle for 50%, calling every guest lit. Guests complained Home Free was too dark
+-- while this file said 94% lit; with the fan it is 65%. Lamp posts and barrier lights weren't measured: they
+-- are taken as round, at the same share (LIT_RANGE_RATIO) of their EffectRadius.
 local game = require("skipanel.game")
 
 local M = {}
 
 M.KIND_LIGHT = 3
+M.TOWER_NAME = "BP_TowerLight_C"
+M.TOWER_LIT_CM = 3700   -- a Tower Light's real reach (its EffectRadius is 5000)
+M.TOWER_HALF_DEG = 80   -- ... in a fan this many degrees either side of its facing
+M.LIT_RANGE_RATIO = M.TOWER_LIT_CM / 5000 -- other lights: this share of EffectRadius, all round
 M.LIT_ENOUGH = 0.8 -- a trail at least this lit counts as lit (daylight hours leave it alone). Was 0.9; lowered
 -- 2026-12-19 for Shorty's Escape, 82% lit with its dark spots on ground too steep for any Tower Light.
 
@@ -29,7 +40,8 @@ function M.edgeGap(widthCm)
 end
 local STEP_CM = 1000
 
--- Light zones in the resort: { { x, y, r }, ... }.
+-- Lights in the resort: { { x, y, r, fx, fy, cos, zone }, ... }: lit within r cm of (x, y), where the direction
+-- from the light is within acos(cos) of its facing (fx, fy) (cos nil = all round); zone = the game's EffectRadius.
 function M.sources()
     local reg = game.require("PlaceableRegistrySubsystem")
     local list = {}
@@ -39,7 +51,12 @@ function M.sources()
             local owner = c:GetOwner()
             if owner ~= nil and owner:IsValid() then
                 local p = owner:K2_GetActorLocation()
-                list[#list + 1] = { x = p.X, y = p.Y, r = c.EffectRadius }
+                local s = { x = p.X, y = p.Y, r = c.EffectRadius * M.LIT_RANGE_RATIO, zone = c.EffectRadius }
+                if owner:GetClass():GetFName():ToString() == M.TOWER_NAME then
+                    local yaw = math.rad(owner:K2_GetActorRotation().Yaw)
+                    s.r, s.fx, s.fy, s.cos = M.TOWER_LIT_CM, math.cos(yaw), math.sin(yaw), math.cos(math.rad(M.TOWER_HALF_DEG))
+                end
+                list[#list + 1] = s
             end
         end
     end)
@@ -89,16 +106,33 @@ function M.curves(info)
     return list
 end
 
+local function inFan(s, r, cos, x, y)
+    local dx, dy = x - s.x, y - s.y
+    local d2 = dx * dx + dy * dy
+    if d2 > r * r then return false end
+    if cos == nil or d2 < 1 then return true end
+    return (dx * s.fx + dy * s.fy) / math.sqrt(d2) >= cos
+end
+
 local function lit(sources, x, y)
     for _, s in ipairs(sources) do
-        local dx, dy = x - s.x, y - s.y
-        if dx * dx + dy * dy <= s.r * s.r then return true end
+        if inFan(s, s.r, s.cos, x, y) then return true end
     end
     return false
 end
 
--- Fraction (0-1) of a trail's samples inside a light zone.
-function M.coverage(curves, sources)
+-- The old measure: inside a light's EffectRadius, all round. Only Daylight trails still uses it (see trails.lua).
+local function inZone(sources, x, y)
+    for _, s in ipairs(sources) do
+        local dx, dy, r = x - s.x, y - s.y, s.zone or s.r
+        if dx * dx + dy * dy <= r * r then return true end
+    end
+    return false
+end
+
+-- Fraction (0-1) of a trail's samples lit (`test` defaults to really lit).
+function M.coverage(curves, sources, test)
+    test = test or lit
     local n, ok = 0, 0
     for _, c in ipairs(curves) do
         local steps = math.max(2, math.ceil(c.len / STEP_CM))
@@ -107,16 +141,16 @@ function M.coverage(curves, sources)
             local x, y = point(c, t)
             local tx, ty = tangent(c, t)
             local half = c.w / 2
-            for _, side in ipairs({ 0, -1, 1 }) do
+            for _, side in ipairs({ 0, -1, -0.5, 0.5, 1 }) do
                 n = n + 1
-                if lit(sources, x - ty * half * side, y + tx * half * side) then ok = ok + 1 end
+                if test(sources, x - ty * half * side, y + tx * half * side) then ok = ok + 1 end
             end
         end
     end
     return n > 0 and ok / n or 0
 end
 
--- Coverage of every trail: { [trail id] = { name, coverage, nightSkiing } }. Cached until the number of light
+-- Coverage of every trail: { [trail id] = { name, coverage, zone, nightSkiing } } (zone = the old measure). Cached until the number of light
 -- zones or trails changes, or for 60 seconds at most.
 local cache, cacheKey, cacheAt = nil, nil, -math.huge
 function M.trailCoverage()
@@ -134,6 +168,7 @@ function M.trailCoverage()
         result[t.id] = {
             name = t.info.DisplayName:ToString(),
             coverage = M.coverage(M.curves(t.info), sources),
+            zone = M.coverage(M.curves(t.info), sources, inZone),
             nightSkiing = t.info.bNightSkiing,
         }
     end
@@ -155,7 +190,9 @@ end
 -- furthest along the trail (then lights the most new samples): picking by new samples alone left slivers at
 -- the far edge that each cost another light (21 per km instead of 14). A sample no acceptable site can light is
 -- skipped and counted.
-M.TOWER_RADIUS_CM = 5000
+M.TOWER_RADIUS_CM = 5000 -- EffectRadius; planning uses TOWER_LIT_CM
+M.PLAN_REACH = 0.95 -- plan to this share of a Tower Light's reach and fan, so planned spots aren't at the edge
+M.PLAN_ANGLE = 0.9
 M.PLAN_STEP_CM = 500
 M.MAX_PLACE = 60
 M.NEAR_GAP = 0.9 -- a site may come no closer than this share of the planned gap to any part of the trail
@@ -164,7 +201,8 @@ M.NEAR_GAP = 0.9 -- a site may come no closer than this share of the planned gap
 -- planned gap (2026-12-19), short of LIT_ENOUGH, so its hours weren't extended.
 M.FALLBACK_EXTRA_CM = { 500, 1000, 1500 }
 
--- What a placed thing covers. A light: a circle of `radius`, standing edgeGap(width) out, facing the trail.
+-- What a placed thing covers. A Tower Light (towerShape): its fan, standing edgeGap(width) out, facing the trail.
+-- circleShape: a round light of `radius` (tests).
 -- A shape has: gap(widthCm) -> cm outside the edge; aims = degrees added to the square-to-trail facing (each
 -- is tried); reach = the farthest it covers (cm); covers(site, x, y) for a site { x, y, fx, fy } (fx, fy = unit
 -- facing); covered(sources, x, y) for what already stands.
@@ -182,12 +220,24 @@ function M.circleShape(radius)
     }
 end
 
+function M.towerShape()
+    local reach = M.TOWER_LIT_CM * M.PLAN_REACH
+    local cos = math.cos(math.rad(M.TOWER_HALF_DEG * M.PLAN_ANGLE))
+    return {
+        gap = M.edgeGap,
+        aims = { 0, -25, 25 },
+        reach = reach,
+        covers = function(site, x, y) return inFan(site, reach, cos, x, y) end,
+        covered = lit,
+    }
+end
+
 -- `curves` from M.curves; `sources` from M.sources (or the shape's own kind); `siteOk(x, y)` -> true/false
--- (slope, obstacles...); `shape` defaults to a light of `radius`.
+-- (slope, obstacles...); `shape` defaults to a Tower Light, or a round light of `radius` if one is given.
 -- Returns { sites = { { x, y, yaw (deg, facing the trail), along (cm), gap }, ... }, before, after (0-1),
 -- skipped (samples no site could cover), samples }.
 function M.plan(curves, sources, siteOk, radius, shape)
-    shape = shape or M.circleShape(radius or M.TOWER_RADIUS_CM)
+    shape = shape or (radius and M.circleShape(radius)) or M.towerShape()
     local covers, reach = shape.covers, shape.reach
     local samples, stations, along = {}, {}, 0
     for _, c in ipairs(curves) do
