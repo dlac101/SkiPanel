@@ -334,4 +334,10 @@
 - Plan: reuse lights.plan with a cone test instead of a circle (and several aim angles per site), free
   placement like the Tower Light, a "Snow" key for the selected trail. Next: place one test blower and have
   the user look at its cone.
+- Test blower placed 2026-12-19 by Home Free (id 83, 69 m wide, 1316 m, 10 curves): BP_Snowblower_C_2147025102,
+  curve 5 middle, 10 m off the edge, yaw 118 (square into the trail), slope 14; spawned like the Tower Light
+  (BeginDeferredActorSpawnFromClass + FinishSpawningActor + FinalizePlacement): valid, not preview, automation
+  on, target 30 cm (default). Camera moved to it. Waiting for the user to look at the cone.
+- Light gap on wide trails: Home Free's 41 lights sit 19.4 m out (0.28 x 69 m); the user finds that a bit far.
+  Home Free is only 68% lit (50 m light radius vs 19 m gap + 69 m width). Gap rule needs a cap.
 
