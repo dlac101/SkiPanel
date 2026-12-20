@@ -432,3 +432,14 @@
 
 - Loaded 23:28 (clean): tower reach 3700, fan 80; sp lights reads Home Free 89%, Snowy Wall 20%. Trail closes
   unchanged (18 at 21:00, 24 at 17:00), so the Daylight trails hold works.
+
+## Trail opening time (2026-12-19, loaded in game)
+- `sp trails opening <time>` (trails.lua `setAllOpenHour`, `parseHour`): every trail's OpenHour to one time,
+  half-hour steps (rounded); CloseHour never changes; trails closing by then are skipped and listed. With
+  Daylight trails on, the new time becomes the player's own in the daylight records, then sync() runs, so unlit
+  trails still wait for sunrise and switching daylight off gives back the new time.
+- Live test on all 43 trails: 8:15 -> 8:30 for 43; 17:30 -> 19 set, 24 skipped (close 17:00); 5:00 -> 19 at
+  5:00, 24 unlit held to 5:30 by daylight; closings identical every time. Original hours (7:30/8:00/9:00) and
+  daylight records (none) restored afterward; checked equal to the snapshot after a daylight tick.
+- Stream Deck: page 2 row 3 col 3, "Open at 7:30" (command `trails opening 7:30`, resort.svg, id 19922100).
+  Not pressed yet. The plugin's command.html hint mentions it, but the plugin isn't reinstalled (hint only).

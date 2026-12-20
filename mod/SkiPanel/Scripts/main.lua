@@ -116,9 +116,15 @@ local okCmd, errCmd = pcall(function()
         return wind.status()
     end)
 
-    commands.add("trails", "sp trails <open|close|groom|ungroom> | daylight [on|off]", function(args)
+    commands.add("trails", "sp trails <open|close|groom|ungroom> | daylight [on|off] | opening <time, e.g. 8:30 or 9am>", function(args)
         local action = (args[1] or ""):lower()
         if action == "daylight" then return trails.setDaylight(onOff(args[2], true)) end
+        if action == "opening" then
+            local text = table.concat(args, "", 2)
+            local hour = trails.parseHour(text)
+            if hour == nil then error("expected an opening time like 8:30 or 9am, got '" .. text .. "'", 0) end
+            return trails.setAllOpenHour(hour)
+        end
         if action == "open" then return trails.setAllOpen(true) end
         if action == "close" then return trails.setAllOpen(false) end
         if action == "groom" then return trails.setAllGroomed(true) end

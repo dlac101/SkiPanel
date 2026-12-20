@@ -174,6 +174,89 @@ function M.setDaylight(on)
         skipped > 0 and string.format(", %d left alone (their hours are all after dark)", skipped) or "")
 end
 
+-- Opening time for every trail ------------------------------------------------------------------------------
+
+-- Parses "8", "8:30", "8.5", "830", "8am", "8:30am", "1pm" into game hours. nil when it isn't a time.
+function M.parseHour(text)
+    text = (text or ""):lower():gsub("%s", "")
+    local body, ampm = text:match("^(.-)([ap]m?)$")
+    if body == nil then body = text end
+    local h, m = body:match("^(%d%d?):(%d%d)$")
+    if h == nil then h, m = body:match("^(%d%d?)(%d%d)$") end
+    local hour
+    if h ~= nil then
+        hour = tonumber(h) + tonumber(m) / 60
+        if tonumber(m) >= 60 then return nil end
+    else
+        hour = tonumber(body:match("^%d+%.?%d*$") or "")
+    end
+    if hour == nil then return nil end
+    if ampm ~= nil then
+        if hour < 1 or hour >= 13 then return nil end
+        if hour >= 12 then hour = hour - 12 end
+        if ampm:sub(1, 1) == "p" then hour = hour + 12 end
+    end
+    if hour < 0 or hour >= 24 then return nil end
+    return hour
+end
+
+-- Sets every trail's opening hour and leaves each trail's closing hour alone. Works with daylight hours: the
+-- new opening becomes the player's own, so daylight starts from it at once, and switching daylight off later
+-- gives it back rather than the old one. Trails that close at or before the new opening are left alone.
+function M.setAllOpenHour(hour)
+    local tm = game.require("TrailMapSubsystem")
+    migrate(tm)
+    local want = math.floor(hour / STEP + 0.5) * STEP -- the game's half-hour step
+    local prefix = resortKey(tm) .. "#"
+    local list = {}
+    tm.RegisteredTrails:ForEach(function(key, value)
+        local info = value:get()
+        list[#list + 1] = { id = key:get(), name = info.DisplayName:ToString(), open = info.OpenHour, close = info.CloseHour }
+    end)
+    local set, same, tooLate, dirty = 0, 0, {}, false
+    for _, trail in ipairs(list) do
+        local key = prefix .. trail.id
+        local r = L.hours[key]
+        if r ~= nil and (differs(trail.open, r.setOpen) or differs(trail.close, r.setClose)) then r = nil end
+        -- The trail's own closing hour (before any daylight limit).
+        local close = r and r.close or trail.close
+        if close - want < STEP then
+            tooLate[#tooLate + 1] = string.format("%s (closes %s)", trail.name, hhmm(close))
+        elseif r == nil and not differs(trail.open, want) then
+            same = same + 1
+        else
+            tm:SetTrailHours(trail.id, want, close)
+            if r ~= nil then
+                -- Keep the record in step with what is on the trail now, so sync() sees no player edit.
+                r.open, r.setOpen, r.setClose = want, want, close
+                dirty = true
+            end
+            set = set + 1
+        end
+    end
+    if dirty then saved.save() end
+    -- Daylight puts unlit trails' openings back after sunrise (and its own closings back) right away.
+    local laterByDaylight = 0
+    if L.on then
+        sync()
+        tm.RegisteredTrails:ForEach(function(_, value)
+            local info = value:get()
+            if info.OpenHour > want + 0.01 then laterByDaylight = laterByDaylight + 1 end
+        end)
+    end
+    local msg = string.format("Trails open at %s: %d changed, %d already did", hhmm(want), set, same)
+    if differs(want, hour) then msg = msg .. string.format(" (%s rounded to the half hour)", hhmm(hour)) end
+    if laterByDaylight > 0 then
+        msg = msg .. string.format("; %d unlit trail(s) open at sunrise instead (daylight hours on)", laterByDaylight)
+    end
+    if #tooLate > 0 then
+        local shown = { table.unpack(tooLate, 1, math.min(#tooLate, 4)) }
+        if #tooLate > #shown then shown[#shown + 1] = (#tooLate - #shown) .. " more" end
+        msg = msg .. string.format("; %d left alone, they close by then: %s", #tooLate, table.concat(shown, ", "))
+    end
+    return msg .. "."
+end
+
 function M.status()
     local open, closed, groomed = 0, 0, 0
     local total = eachTrail(function(_, t)

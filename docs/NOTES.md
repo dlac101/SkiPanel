@@ -71,7 +71,8 @@ Everything below was read live unless marked _untested_. "Verified" means the ch
 ### Trails and grooming — `UTrailMapSubsystem`, `UGroomingSubsystem`
 - Read: property `RegisteredTrails` (TMap<int32, FTrailInfo>: DisplayName, bIsGroomed, bManuallyDisabled, Length,
   OpenHour, CloseHour, bNightSkiing, SeasonFromMonth/ToMonth, …). 9 trails in the test resort; 31 in the user's.
-  `SetTrailHours(TrailId, OpenHour, CloseHour)` exists (used by daylight trails). Darkness: `UTimeSubsystem`
+  `SetTrailHours(TrailId, OpenHour, CloseHour)` exists (used by daylight trails and `sp trails opening`; verified
+  2026-12-19 on all 43 trails: openings changed, every CloseHour untouched). Darkness: `UTimeSubsystem`
   GetSunsetHour / GetSunriseHour (16.96 / 7.04 in game month of 2026-12-19), IsDark, IsNoticeablyDark; guests carry
   `bOnDarkTrail` and `DarkExposure`, and complaint `TooDark` = 49. `bNightSkiing` is NOT set by lighting
   (false on fully lit trails) and has no reflected setter; nothing in the trail panel sets it either.
