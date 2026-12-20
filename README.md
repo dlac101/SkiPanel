@@ -49,8 +49,8 @@ Page 2 ("More"):
 | Row (colour) | Keys | Last column (live) |
 | --- | --- | --- |
 | 1 (green) | Ticket max, Ticket normal, Almost level | Ticket price and demand |
-| 2 (blue) | Powder day ⏻ (does nothing: the game locks that setting; the key reports it) | Snowmaking |
-| 3 (orange) | Staff x2/bldg ⏻, Daylight trails ⏻, Calm winds ⏻ (blue), **Lights** (live: the selected trail and how lit it is; press lights it: free Tower Lights + trees cleared in front, can't be undone), **Promote** (live: staff ready for promotion; press promotes them all, happiness and repair traits first), **Snow** (live: the selected trail and how much of it is inside snowblower cones; press places free snowblowers 10 m off the edge, aimed into the trail, and fells the trees between them and the trail; can't be undone) | Wind speed, lifts slowed by wind |
+| 2 (blue) | Powder day ⏻ (does nothing: the game locks that setting; the key reports it), Calm winds ⏻, **Snow** (live: the selected trail and how much of it is inside snowblower cones; press places free snowblowers 10 m off the edge, aimed into the trail, and fells the trees between them and the trail; can't be undone); live Wind (speed, lifts slowed by wind) in the 7th column | Snowmaking |
+| 3 (orange) | Daylight trails ⏻, **Lights** (live: the selected trail and how lit it is; press lights it: free Tower Lights + trees cleared in front, can't be undone), then staff: Staff x2/bldg ⏻, **Promote** (live: staff ready for promotion; press promotes them all, happiness and repair traits first) | (empty) |
 | 4 (purple) | **◀ Previous page**, More guests ⏻ (season guest demand x2), Powder Chasers, VIP ads (each launches that campaign free), Après Party (free, any season: borrows an idle campaign slot when the season has no party), Ads +24h | Campaigns running |
 
 ⏻ = toggle: the key gets a coloured frame and a white dot while that is on in the game, and a press turns it off again.

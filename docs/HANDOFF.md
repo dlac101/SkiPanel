@@ -351,4 +351,8 @@
   N% covered"), deck page 2 row 3 col 6 (id e751d9b5, weather.svg, press: blowers place selected).
 - Loaded 22:25 (clean). `sp blowers plan home free`: 5% covered now (the test blower), 36 snowblowers -> 100%,
   no site refused, 0.11 s to plan. Nothing placed yet.
+- Page 2 regrouped by colour (2026-12-19, user: the busy row was disorganised). Row 2 (blue): Powder day (0),
+  Calm winds (1, dcf9a5d9), Snow (2, e751d9b5), Wind live (6, 36566d9e), Snowmaking live (7). Row 3 (orange):
+  Daylight trails (0, 1e118687), Lights (1, 8f9a4c8a), Staff x2/bldg (3, 1c802e5b), Promote (4, 395054f9),
+  col 7 empty. 0-based columns.
 
