@@ -458,4 +458,9 @@
 - Chairs key: page 2 row 2 col 5 (32b7cdcf, resort.svg, display "chairs", press `lifts fast all`). lifts.state()
   -> { faster, slower, wait, waitLift } (guest queue walk, cached 10 s); "Chairs / 2 fast / wait 4m". Plugin
   installed; SkiPanel side needs a reload.
+- Chairs up/down (user's idea): lifts.faster()/slower() step every chairlift along STEPS 5.3/4.5/4.0/3.5/3.0
+  (only 5.3 tried live); state.step = fastest interval set. Keys: page 2 row 2 col 5 (32b7cdcf) now press
+  `lifts faster`, title "Chairs ▲ / 5.3s all / wait 2m"; col 6 (beb018f7) command `lifts slower`, "Chairs ▼ /
+  slower". Also fixed: fast/normal cleared a global stateCache (declared below them). Before this load the user
+  pressed the old key (`lifts fast all`): 4 chairlifts at 5.3 s.
 

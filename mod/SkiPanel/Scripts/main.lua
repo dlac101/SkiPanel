@@ -152,7 +152,7 @@ local okCmd, errCmd = pcall(function()
         return lights.status(args[1] and table.concat(args, " ") or nil)
     end)
 
-    commands.add("lifts", "sp lifts [fast <name|all> [seconds] | normal <name|all>] (more chairs on a chairlift's cable)", function(args)
+    commands.add("lifts", "sp lifts [faster | slower | fast <name|all> [seconds] | normal <name|all>] (more chairs on a chairlift's cable)", function(args)
         local action = (args[1] or ""):lower()
         if action == "fast" then
             local secs = tonumber(args[#args]) and #args > 2 and args[#args] or nil
@@ -160,6 +160,8 @@ local okCmd, errCmd = pcall(function()
             return lifts.fast(table.concat(args, " ", 2, last), secs)
         end
         if action == "normal" then return lifts.normal(table.concat(args, " ", 2)) end
+        if action == "faster" then return lifts.faster() end
+        if action == "slower" then return lifts.slower() end
         return lifts.status()
     end)
 

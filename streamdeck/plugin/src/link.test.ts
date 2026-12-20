@@ -39,10 +39,10 @@ test("titles", () => {
 	expect(title("blowers", base({ blowers: { selected: "Home Free", covered: 62 } }))).toBe("Snow\nHome\nFree\n62%");
 	expect(title("lights", base({ lights: { selected: "Easy Street", same: 2 } }))).toBe("Lights\nEasy\nStreet\n2 same\nname!");
 	expect(title("blowers", base({ blowers: { selected: "Easy Street", same: 2 } }))).toBe("Snow\nEasy\nStreet\n2 same\nname!");
-	expect(title("chairs", base({ lifts: { faster: 2, slower: 2, wait: 245, waitLift: "Nova Chair" } }))).toBe("Chairs\n2 fast\nwait 4m");
-	expect(title("chairs", base({ lifts: { faster: 4, slower: 0, wait: 40 } }))).toBe("Chairs\nall fast\nwait 40s");
-	expect(title("chairs", base({ lifts: { faster: 0, slower: 3, wait: 0 } }))).toBe("Chairs\nnormal\nno lines");
-	expect(title("chairs", base({}))).toBe("Chairs\n?");
+	expect(title("chairs", base({ lifts: { faster: 2, slower: 2, wait: 245, waitLift: "Nova Chair", step: 5.3 } }))).toBe("Chairs ▲\n5.3s 2/4\nwait 4m");
+	expect(title("chairs", base({ lifts: { faster: 4, slower: 0, wait: 40, step: 4.5 } }))).toBe("Chairs ▲\n4.5s all\nwait 40s");
+	expect(title("chairs", base({ lifts: { faster: 0, slower: 3, wait: 0 } }))).toBe("Chairs ▲\nnormal\nno lines");
+	expect(title("chairs", base({}))).toBe("Chairs ▲\n?");
 	expect(shortTrail("Shorty's Escape")).toBe("Shorty's\nEscape");
 	expect(shortTrail("Pika Romp")).toBe("Pika\nRomp");
 	expect(shortTrail("Ice Ice Baby")).toBe("Ice Ice\nBaby");

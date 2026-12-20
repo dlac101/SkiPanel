@@ -140,10 +140,12 @@ export function title(display: Display, state: GameState | undefined): string {
 		}
 		case "chairs": {
 			const l = state.lifts;
-			if (!l) return "Chairs\n?";
-			const faster = l.slower === 0 && l.faster > 0 ? "all fast" : l.faster > 0 ? `${l.faster} fast` : "normal";
+			if (!l) return "Chairs ▲\n?";
+			// The fastest step set (s per chair); "2/4" = 2 of the 4 chairlifts at it or faster.
+			const speed = l.step === undefined ? (l.faster > 0 ? `${l.faster} fast` : "normal")
+				: l.slower === 0 ? `${l.step}s all` : `${l.step}s ${l.faster}/${l.faster + l.slower}`;
 			const wait = l.wait >= 60 ? `wait ${Math.round(l.wait / 60)}m` : l.wait > 0 ? `wait ${l.wait}s` : "no lines";
-			return `Chairs\n${faster}\n${wait}`;
+			return `Chairs ▲\n${speed}\n${wait}`;
 		}
 	}
 }

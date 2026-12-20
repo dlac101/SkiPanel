@@ -20,6 +20,12 @@ M.CHAIRLIFTS = { [1] = true, [2] = true, [3] = true, [4] = true, [5] = true } --
 
 local F = saved.lasting("fastchairs") -- [map] = { [lift id] = { interval, orig, name } }
 
+-- The Chairs keys step every chairlift through these intervals (seconds), fastest last. Only 5.3 was tried
+-- live; tighter ones may bunch chairs at the terminals or outrun loading.
+M.STEPS = { 5.3, 4.5, 4.0, 3.5, 3.0 }
+
+local stateCache, stateAt = nil, -math.huge -- M.state's cache; cleared by every change
+
 local function text(v)
     if v == nil then return "" end
     local ok, s = pcall(function() return v:ToString() end)
@@ -162,6 +168,65 @@ function M.normal(query)
     return "Chairs back to normal: " .. table.concat(parts, ", ") .. "."
 end
 
+-- The fastest interval set on any chairlift of this map, or nil.
+local function currentStep()
+    local best = nil
+    for _, l in ipairs(allLifts()) do
+        local entry = F[l.map] and F[l.map][l.key]
+        if entry ~= nil and (best == nil or entry.interval < best) then best = entry.interval end
+    end
+    return best
+end
+
+-- sp lifts faster / slower: every chairlift one step along M.STEPS; slower from the first step is normal.
+function M.faster()
+    local now = currentStep()
+    -- Chairlifts still slower than the current step (left out, or added since) catch up first.
+    if now ~= nil then
+        for _, l in ipairs(allLifts()) do
+            if M.CHAIRLIFTS[l.type] then
+                local entry = F[l.map] and F[l.map][l.key]
+                local at = entry and entry.interval or ownInterval(l.type) or l.actor:GetDispatchIntervalSeconds()
+                if at > now + 0.01 then return M.fast("all", now) end
+            end
+        end
+    end
+    local nextStep = nil
+    for _, s in ipairs(M.STEPS) do
+        if now == nil or s < now - 0.01 then nextStep = s; break end
+    end
+    if nextStep == nil then return string.format("Chairs are at the fastest step already (one every %.1f s).", now) end
+    return M.fast("all", nextStep)
+end
+
+function M.slower()
+    local now = currentStep()
+    if now == nil then return "Chairs are normal already." end
+    local prev = nil
+    for _, s in ipairs(M.STEPS) do
+        if s > now + 0.01 then prev = s end
+    end
+    if prev == nil then return M.normal("all") end
+    local parts = {}
+    for _, l in ipairs(allLifts()) do
+        local entry = F[l.map] and F[l.map][l.key]
+        if entry ~= nil and entry.interval < prev - 0.01 then
+            local before = chairs(l.actor)
+            if prev >= entry.orig - 0.01 then
+                apply(l.actor, entry.orig) -- the step reached its own interval: normal again
+                F[l.map][l.key] = nil
+            else
+                apply(l.actor, prev)
+                entry.interval = prev
+            end
+            parts[#parts + 1] = string.format("%s %d -> %d chairs", l.name, before, chairs(l.actor))
+        end
+    end
+    saved.save()
+    stateCache = nil
+    return string.format("Chairs one every %.1f s: %s.", prev, table.concat(parts, ", "))
+end
+
 -- Re-applies remembered intervals the game has reset (a loaded save, a rebuilt lift). Returns how many.
 function M.check()
     local n = 0
@@ -192,10 +257,9 @@ function M.status()
 end
 
 -- Live values for the Stream Deck link: { faster = lifts with faster chairs, slower = chairlifts that could
--- still get them, wait = the longest estimated lift wait in seconds, waitLift = its name }. Counting queues
+-- still get them, step = the fastest interval set (nil = none), wait = the longest estimated lift wait in seconds, waitLift = its name }. Counting queues
 -- walks every guest, so it is cached for STATE_CACHE_S.
 M.STATE_CACHE_S = 10
-local stateCache, stateAt = nil, -math.huge
 function M.state()
     if stateCache ~= nil and os.clock() - stateAt < M.STATE_CACHE_S then return stateCache end
     local queued = {}
@@ -209,7 +273,7 @@ function M.state()
             end
         end)
     end
-    local s = { faster = 0, slower = 0, wait = 0 }
+    local s = { faster = 0, slower = 0, wait = 0, step = currentStep() }
     for _, l in ipairs(allLifts()) do
         if M.CHAIRLIFTS[l.type] then
             if F[l.map] and F[l.map][l.key] then
