@@ -42,12 +42,26 @@ local STEP_CM = 1000
 
 -- Lights in the resort: { { x, y, r, fx, fy, cos, zone }, ... }: lit within r cm of (x, y), where the direction
 -- from the light is within acos(cos) of its facing (fx, fy) (cos nil = all round); zone = the game's EffectRadius.
-function M.sources()
-    local reg = game.require("PlaceableRegistrySubsystem")
+--
+-- Found with FindAllOf, not by walking PlaceableRegistrySubsystem.AoESources: two game crashes on CL10036
+-- (2026-12-20, same signature) were an access violation inside UE4SS's TArray ForEach while pushing an element of
+-- that array (UE4SS.pdb: push_objectproperty -> RemoteUnrealParam::construct -> FFieldClassVariant::GetFName),
+-- reached through this function from the daylight check and the Stream Deck state. FindAllOf returned the same 700
+-- components (331 lights) as the array, so coverage is unchanged.
+local function components()
     local list = {}
-    reg.AoESources:ForEach(function(_, e)
-        local c = e:get()
-        if c ~= nil and c:IsValid() and c.EffectKind == M.KIND_LIGHT then
+    for _, c in ipairs(FindAllOf("AoEEffectComponent") or {}) do
+        if c:IsValid() and not c:GetFullName():find("Default__", 1, true) then list[#list + 1] = c end
+    end
+    return list
+end
+M.components = components
+
+function M.sources()
+    game.require("PlaceableRegistrySubsystem") -- a resort is loaded
+    local list = {}
+    for _, c in ipairs(components()) do
+        if c.EffectKind == M.KIND_LIGHT then
             local owner = c:GetOwner()
             if owner ~= nil and owner:IsValid() then
                 local p = owner:K2_GetActorLocation()
@@ -59,7 +73,7 @@ function M.sources()
                 list[#list + 1] = s
             end
         end
-    end)
+    end
     return list
 end
 

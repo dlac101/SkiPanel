@@ -35,7 +35,22 @@ The newest findings are appended at the end of this file, by date; this section 
   heaters). Not checked: the corridors in game, and that a save + load keeps them gone.
 - `sp demolish <trail> [confirm]` (`features/demolish.lua`, built 2026-12-20, offline test 19/19). Loaded 2026-12-20
   15:48; previews checked live (Mellow Lane 3 lights to go / 10 kept, Harebell Creek 7+2 / 4, Lynx Noodle 8+4 / 3,
-  Home Free 57+25 / 28; 22-50 ms; partial name and empty `selected` refused). `confirm` not yet run by the command.
+  Home Free 57+25 / 28; 22-50 ms; partial name and empty `selected` refused). `confirm` ran once (Mellow Lane, clean),
+  then lost to the crash below. The light-array fix below is committed but NOT loaded yet (needs a reload).
+- Demolish key (2026-12-20): page 2 row 3 col 8 (e8ff89f5, resort.svg, display "demolish", press `demolish press`).
+  `demolish.state` = { selected, same, armed (s left), lights, blowers }; first press previews, a second within
+  `KEY_SECONDS` 10 on the same selected trail demolishes. Plugin installed. Mellow Lane was demolished by command at
+  ~15:50 (3 lights, neighbours' coverage unchanged) but the crash below reverted it: the game reloaded an older save.
+- **Crashes 2026-12-20 (CL10036), same signature `PCallStackHash 9BAB39AA...`**: 15:47:10 (18 s after launch) and
+  15:57:26 (just after a SkiPanel reload while Harebell Creek's trail panel was open; the Demolish key had only
+  previewed, no demolish ran). Symbolised with `UE4SS.pdb` + dbghelp (scratchpad `sym.ps1`): engine tick ->
+  `process_delayed_actions` -> lua_pcall -> luaB_pcall x2 -> TArray `ForEach` lambda -> `push_objectproperty` ->
+  `RemoteUnrealParam::construct` -> `FFieldClassVariant::GetFName`, access violation (0x3d00000034 / -1). Two pcalls
+  deep = daylight loop -> pcall(lights.trailCoverage) (first tick 15 s after load) or link state -> pcall(lights.state),
+  both into `lights.sources()` -> `PlaceableRegistrySubsystem.AoESources:ForEach`. Fix: lights.sources and
+  demolish.gearNear use `FindAllOf("AoEEffectComponent")` / `FindAllOf("BP_TowerLight_C")` (same 700 components /
+  331 lights / 247 towers live; coverage identical). Root cause not proven; other code still walks `Buildings` arrays
+  only on commands (lights place/clear). Watch for this signature again.
 - Game updated 2026-12-20 15:46 to Steam build 27537612, most likely Patch CL10036 (notes posted 2026-12-19 21:57
   UTC; CL9963 had no notes). UE 5.8.4. SkiPanel loaded clean; status, lights, lifts, usage, blowers, wind, snow
   answer normally; faster chairs re-applied. Relevant notes: guests skip an open run that only leads to closed

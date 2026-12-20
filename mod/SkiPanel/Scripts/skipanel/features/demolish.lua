@@ -118,21 +118,18 @@ end
 -- Tower Lights and snowblowers: { { kind = "light"|"blower", x, y, fx, fy, r, cos, actor }, ... }; also how many
 -- other lights (lamp posts, barrier lights) stand within NEAR_CM of `box`.
 local function gearNear(box)
-    local reg = game.require("PlaceableRegistrySubsystem")
+    -- FindAllOf rather than PlaceableRegistrySubsystem's Buildings / AoESources arrays: see lights.components.
+    game.require("PlaceableRegistrySubsystem") -- a resort is loaded
     local list, others, seen = {}, 0, {}
     local towerCos = math.cos(math.rad(lights.TOWER_HALF_DEG))
-    reg.Buildings:ForEach(function(_, e)
-        local b = e:get()
-        if b ~= nil and b:IsValid() then
-            local cls = b:GetClass():GetFName():ToString()
-            if cls == lights.TOWER_NAME then
-                local p, yaw = b:K2_GetActorLocation(), math.rad(b:K2_GetActorRotation().Yaw)
-                list[#list + 1] = { kind = "light", x = p.X, y = p.Y, fx = math.cos(yaw), fy = math.sin(yaw),
-                    r = lights.TOWER_LIT_CM, cos = towerCos, actor = b }
-                seen[b:GetFullName()] = true
-            end
+    for _, b in ipairs(FindAllOf(lights.TOWER_NAME) or {}) do
+        if b:IsValid() and not b:GetFullName():find("Default__", 1, true) and not b.bIsPreview then
+            local p, yaw = b:K2_GetActorLocation(), math.rad(b:K2_GetActorRotation().Yaw)
+            list[#list + 1] = { kind = "light", x = p.X, y = p.Y, fx = math.cos(yaw), fy = math.sin(yaw),
+                r = lights.TOWER_LIT_CM, cos = towerCos, actor = b }
+            seen[b:GetFullName()] = true
         end
-    end)
+    end
     for _, b in ipairs(FindAllOf("SnowblowerActor") or {}) do
         if b:IsValid() and not b:GetFullName():find("Default__", 1, true) and not b.bIsPreview then
             local p, yaw = b:K2_GetActorLocation(), math.rad(b:K2_GetActorRotation().Yaw)
@@ -140,9 +137,8 @@ local function gearNear(box)
                 r = b.ConeLength, cos = math.cos(math.rad(b.ConeHalfAngleDeg)), actor = b }
         end
     end
-    reg.AoESources:ForEach(function(_, e)
-        local c = e:get()
-        if c ~= nil and c:IsValid() and c.EffectKind == lights.KIND_LIGHT then
+    for _, c in ipairs(lights.components()) do
+        if c.EffectKind == lights.KIND_LIGHT then
             local o = c:GetOwner()
             if o ~= nil and o:IsValid() and not seen[o:GetFullName()] then
                 seen[o:GetFullName()] = true
@@ -152,7 +148,7 @@ local function gearNear(box)
                 end
             end
         end
-    end)
+    end
     return list, others
 end
 
@@ -219,10 +215,11 @@ local function survey(query)
     }
 end
 
-local pending = nil -- { id, name, at } of the last preview
+local pending = nil -- { id, name, at, lights, blowers } of the last preview
 
 local function preview(s)
-    pending = { id = s.trail.id, name = s.trail.name, at = os.time() }
+    pending = { id = s.trail.id, name = s.trail.name, at = os.time(),
+        lights = count(s.remove, "light"), blowers = count(s.remove, "blower") }
     local lines = {
         string.format("Would demolish %s (%.0f m, %d runs this month, %d skiing it now) and remove %s that serve%s only it.",
             s.trail.name, s.lengthM, s.runs, s.skiers, things(count(s.remove, "light"), count(s.remove, "blower")), s_(#s.remove)),
@@ -277,6 +274,40 @@ function M.run(query, confirm)
     end
     pending = nil
     return demolishNow(s)
+end
+
+-- sp demolish press (the Stream Deck key): the trail open in the game's trail panel. The first press looks (as
+-- sp demolish selected); a second press within KEY_SECONDS, with the same trail still open, demolishes it. The
+-- window is short so a press much later only looks again.
+M.KEY_SECONDS = 10
+function M.press()
+    if lights.selectedTrailName() == nil then error("no trail selected: open a trail in the game's trail panel first", 0) end
+    local s = survey("selected")
+    if pending ~= nil and pending.id == s.trail.id and pending.name == s.trail.name and os.time() - pending.at <= M.KEY_SECONDS then
+        pending = nil
+        return demolishNow(s)
+    end
+    return preview(s)
+end
+
+-- Live values for the Stream Deck key: the selected trail, and while a key press waits for the second one, the
+-- seconds left and what would go. Cheap: no survey here.
+function M.state()
+    local name = lights.selectedTrailName()
+    if name == nil then return {} end
+    local same = 0
+    game.require("TrailMapSubsystem").RegisteredTrails:ForEach(function(_, v)
+        if v:get().DisplayName:ToString() == name then same = same + 1 end
+    end)
+    if same > 1 then return { selected = name, same = same } end
+    local result = { selected = name }
+    if pending ~= nil and pending.name == name then
+        local left = M.KEY_SECONDS - (os.time() - pending.at)
+        if left >= 0 then
+            result.armed, result.lights, result.blowers = left, pending.lights, pending.blowers
+        end
+    end
+    return result
 end
 
 return M
