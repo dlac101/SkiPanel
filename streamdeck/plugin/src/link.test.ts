@@ -37,6 +37,8 @@ test("titles", () => {
 	expect(title("lights", base({ lights: {} }))).toBe("Lights\nselect\na trail");
 	expect(title("blowers", base({ blowers: {} }))).toBe("Snow\nselect\na trail");
 	expect(title("blowers", base({ blowers: { selected: "Home Free", covered: 62 } }))).toBe("Snow\nHome\nFree\n62%");
+	expect(title("lights", base({ lights: { selected: "Easy Street", same: 2 } }))).toBe("Lights\nEasy\nStreet\n2 same\nname!");
+	expect(title("blowers", base({ blowers: { selected: "Easy Street", same: 2 } }))).toBe("Snow\nEasy\nStreet\n2 same\nname!");
 	expect(shortTrail("Shorty's Escape")).toBe("Shorty's\nEscape");
 	expect(shortTrail("Pika Romp")).toBe("Pika\nRomp");
 	expect(shortTrail("Ice Ice Baby")).toBe("Ice Ice\nBaby");

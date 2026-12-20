@@ -77,12 +77,14 @@ export function title(display: Display, state: GameState | undefined): string {
 			const l = state.lights;
 			if (!l || !l.selected) return "Lights\nselect\na trail";
 			const name = shortTrail(l.selected);
+			if (l.same) return `Lights\n${name}\n${l.same} same\nname!`;
 			return `Lights\n${name}\n${l.lit !== undefined ? `${l.lit}%` : "?"}`;
 		}
 		case "blowers": {
 			const l = state.blowers;
 			if (!l || !l.selected) return "Snow\nselect\na trail";
 			const name = shortTrail(l.selected);
+			if (l.same) return `Snow\n${name}\n${l.same} same\nname!`;
 			return `Snow\n${name}\n${l.covered !== undefined ? `${l.covered}%` : "?"}`;
 		}
 		case "trails": {

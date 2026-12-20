@@ -355,14 +355,20 @@ local function findTrail(query)
         if query == nil then error("no trail selected: click a trail in the game first") end
         exact = true
     end
-    local found, partial
+    local found, partial, same = nil, nil, 0
     tm.RegisteredTrails:ForEach(function(k, v)
         local id, info = k:get(), v:get()
         local name = info.DisplayName:ToString()
         local t = { id = id, name = name, info = info }
+        if name:lower() == query:lower() then same = same + 1 end
         if found == nil and (tostring(id) == query or name:lower() == query:lower()) then found = t end
         if partial == nil and not exact and name:lower():find(query:lower(), 1, true) then partial = t end
     end)
+    -- The trail panel only shows a name, and names can repeat (a second "Easy Street" was taken for the first,
+    -- 2026-12-19): refuse rather than guess.
+    if same > 1 then
+        error(string.format("%d trails are called '%s': rename one, then try again", same, query), 0)
+    end
     found = found or partial
     if found == nil then error("no trail matches '" .. tostring(query) .. "'") end
     return found
@@ -664,8 +670,14 @@ function M.state()
     if name == nil then return {} end
     local lit
     local tm = game.require("TrailMapSubsystem")
-    local id
-    tm.RegisteredTrails:ForEach(function(k, v) if id == nil and v:get().DisplayName:ToString() == name then id = k:get() end end)
+    local id, same = nil, 0
+    tm.RegisteredTrails:ForEach(function(k, v)
+        if v:get().DisplayName:ToString() == name then
+            same = same + 1
+            if id == nil then id = k:get() end
+        end
+    end)
+    if same > 1 then return { selected = name, same = same } end
     if id ~= nil then
         local t = M.trailCoverage()[id]
         if t ~= nil then lit = math.floor(t.coverage * 100 + 0.5) end

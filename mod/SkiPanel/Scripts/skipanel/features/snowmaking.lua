@@ -222,7 +222,10 @@ function M.state()
     if name == nil then return {} end
     if cache ~= nil and cache.selected == name and os.time() - cacheAt < 10 then return cache end
     local ok, trail = pcall(lights.findTrail, name)
-    if not ok then return { selected = name } end
+    if not ok then
+        local same = tostring(trail):match("^(%d+) trails are called")
+        return { selected = name, same = same and tonumber(same) or nil }
+    end
     cache = { selected = name, covered = math.floor(M.coverage(lights.curves(trail.info), M.sources()) * 100 + 0.5) }
     cacheAt = os.time()
     return cache

@@ -385,4 +385,10 @@
 - Trail keys' titles shortened (user: names ran off the keys): format.ts shortTrail packs the name into at most
   2 lines of 8 characters ("Shorty's / Escape", "Old / Joe's..."), and the last line is just "82%".
   Lights: "Lights / <name> / N%"; Snow: "Snow / <name> / N%". Installed; not yet seen with a trail selected.
+- "Easy Street 100% with neither": the user made a second trail named Easy Street (id 137, 234 m, 24 m from
+  Home Free) while the first (id 123, 525 m, 12 lights at 12.3 m and 8 blowers at 10 m) still had that name;
+  the keys find the selected trail by the panel's name box (UTrailEditWidget has no trail id) and took id 123,
+  so they said "nothing to place". The user renamed id 123 to Chillax Run; then it worked.
+- Guard (not loaded yet): lights.findTrail errors "N trails are called 'X': rename one" when the name repeats;
+  lights.state / snowmaking.state return same = N, and the keys show "Lights / <name> / 2 same / name!".
 
