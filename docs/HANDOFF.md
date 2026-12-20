@@ -474,3 +474,5 @@
   IsInViewport false). lifts.selectedLift() uses it: the actor itself, so shared names can't mix lifts up.
   Live with the file dofile'd: Whirlwind Quad, 5.3 s (own 8.0), wait 222 s. Unknown: cleared on close?
 
+- Loaded 00:13: Chairs key read "Whirlwi… / Quad / 5.3s* / wait 53s"; after the user closed the panel ManagedLift
+  was nil and the key went back to "select a lift". Verified both ways.
