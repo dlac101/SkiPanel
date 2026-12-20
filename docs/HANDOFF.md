@@ -15,7 +15,7 @@ The newest findings are appended at the end of this file, by date; this section 
   `RebuildChairMeshes(0)`; +58% riders measured at 5.3 s (Nova Chair 64 -> 101/game h vs Uplift 77 -> 78).
   Kept per map by lift id in lasting section `fastchairs`, re-applied every 10 s after a load. Steps 5.3 /
   4.5 / 4.0 / 3.5 / 3.0 s (only 5.3 tried live). Now: Nova Chair, Uplift, Whirlwind Quad, Vern's Cruiser at 5.3.
-- Chairs keys (page 2, row 3, cols 6-7): Chairs ▲ (32b7cdcf, live, `lifts faster selected`) shows the lift open in
+- Chairs keys (page 2, 0-based row 2, cols 5-6): Chairs ▲ (32b7cdcf, live, `lifts faster selected`) shows the lift open in
   the lift panel (`ULiftControlPanelWidget.ManagedLift`, nil when closed) - name, s/chair (* = changed), wait;
   Chairs ▼ (beb018f7, `lifts slower selected`). Verified open and closed.
 - Usage logger (`features/usage.lua`, `sp usage`, from the usage-study session): a line per quarter game hour to
