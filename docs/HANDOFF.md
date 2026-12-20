@@ -317,4 +317,5 @@
   resort.svg, press: staff promote), showing "Promote / 2 ready". BP_RequestPromoteStaff not yet pressed live.
   Offline: test-promote.ts 8 PASS. Same reload loaded the Apres Party (a7687c4); not yet pressed live (the
   user's 21:48 press hit the old code: "no campaign called 'apres'").
+- User pressed Promote 2026-12-19: "promote works great" (BP_RequestPromoteStaff works live).
 
