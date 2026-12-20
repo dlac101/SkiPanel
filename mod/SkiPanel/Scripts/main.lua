@@ -51,6 +51,7 @@ local okCmd, errCmd = pcall(function()
     local lights = require("skipanel.features.lights")
     local wind = require("skipanel.features.wind")
     local snowmaking = require("skipanel.features.snowmaking")
+    local usage = require("skipanel.features.usage")
 
     local function onOff(word, default)
         if word == nil then return default end
@@ -142,6 +143,13 @@ local okCmd, errCmd = pcall(function()
             return lights.place(query)
         end
         return lights.status(args[1] and table.concat(args, " ") or nil)
+    end)
+
+    commands.add("usage", "sp usage [on|off|now] (trail and lift usage log, one line per quarter game hour)", function(args)
+        local action = (args[1] or ""):lower()
+        if action == "now" then return usage.now() end
+        if action ~= "" then return usage.setOn(onOff(action)) end
+        return usage.status()
     end)
 
     -- Snowmaking (free and boost are session-only)
@@ -248,6 +256,10 @@ local okCmd, errCmd = pcall(function()
     -- Calm winds keeps new forecast slots capped (and puts slots' own wind back after switching off).
     local okWind, errWind = pcall(wind.start)
     if not okWind then log("Calm winds failed to start: " .. tostring(errWind)) end
+
+    -- Usage log: trail and lift use every quarter game hour (skipanel/features/usage.lua).
+    local okUsage, errUsage = pcall(usage.start)
+    if not okUsage then log("Usage log failed to start: " .. tostring(errUsage)) end
 
     -- The Apres Party gives a borrowed campaign slot back once it's over.
     local okParty, errParty = pcall(marketing.start)
