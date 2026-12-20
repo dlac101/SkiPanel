@@ -255,6 +255,17 @@
 - Live: a SkiPanel reload with it on (17:36) logged "remembered guests"; demand stayed x2, originals kept.
 - Offline: test-features2.ts 22 checks (x2 every month, x3 from originals with no stacking, bad factors, saved
   originals, off restores demand and an old cap, powder day error). `bun test`, tsc ok.
+- Not confirmed: whether x2 raises the day's target (Demand tab never open; 48 -> 124 guests by 10:37 in month 6).
+  The user switched it off at 21:30 (real time).
+- Morning with 0 skiing / 0 on lifts (month 6, 7:26-11:05): only Vern's Cruiser started at the base village
+  (~70 m from the Ticket Office), and it read 23% condition with 7 riders that day, so it was most likely down.
+  Eagle Connector and Harebell Skyway start at its top; the rest start higher. The user built Nova Chair (4-seat,
+  speed x1.4) next to the base the same day: 387 rides, all of them laps, since nothing off its top reaches another
+  lift. By month 8, 7:23 Vern's, Eagle and Harebell read 100% (repaired); Nova Connector 36%, Zenith 63%.
+  Guest records: `GuestState` (Hints.bCantFindLift, Stats.LiftRides/RunsCompleted, bHasLiftTicket) in
+  `GuestSimulationSubsystem.Guests`; `GuestHotState` (ActivityState `EGuestActivityState`, WalkReason
+  `EWalkReason`: Normal, NoSnowDetour, EgressToGraph, StuckRecovery, FlatStall) in `.GuestsHot`, same order.
+  `ALiftActor`: GetCondition, GetRidersToday, GetStatusLabelText, OpenHour/CloseHour, MinOperatingSnowDepthCm 10.
 - Night hours (user asked 2026-12-19): after `sp lights place` (also when nothing needed placing) a trail that is
   >= 90% lit gets its close moved to the standard night close = most common close among the other lit trails
   (later on a tie; 21:00 if none), never earlier; open kept. `lights.nightClose`, test-plan.ts 4 + 4 checks.
