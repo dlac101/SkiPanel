@@ -277,4 +277,6 @@
   has OnMonthChanged / OnYearChanged handlers (callable) and a log category Staff_Hiring in the binary. Guess: pool
   refills monthly. Watching (scratchpad pool-watch.sh, read only) to see when new applicants appear. Idea, not
   tried: calling OnMonthChanged(current month) to force a refill (unknown monthly side effects; ask first).
+- Watch 1 (pool-watch.ps1 + pool-diff.lua in scratchpad): game 9:09 -> 11:05 (2 game hours, then paused), pool
+  stayed 11, nobody new. So no hourly refill; daily or monthly still open.
 
