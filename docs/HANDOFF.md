@@ -1,4 +1,42 @@
-# Handoff (2026-12-19: plugin tested live; reloads keep SkiPanel's changes; daylight trails built, not loaded)
+# Handoff (closed 2026-12-20 ~00:15: everything committed and loaded; read "Latest state" first)
+
+## Latest state (session closed 2026-12-20, about 00:15 real time)
+Everything below is committed on `main` (not pushed) and loaded in the game (last reload 00:13, clean).
+The newest findings are appended at the end of this file, by date; this section is the summary.
+
+**Loaded and verified in game this session**
+- Light model = what the game does (`lights.lua`): a Tower Light lights ~37 m, in a fan +-80 deg in front, nothing
+  behind (fitted to 1470 guests' `bLitByFixture`); other lights round at 0.74 x EffectRadius (unmeasured).
+  Planner places ~29 lights/km on a 25 m trail; never on the trail itself. Home Free 89% after the user's
+  hand-placed centre row. `LIT_ENOUGH` 0.8. Daylight trails is ON and still judges by the old 50 m `zone`
+  measure (trails.lua) so it doesn't cut trails now reading 40-78%: switch to `coverage` once they are re-lit.
+- Trail keys: names wrapped 2 x 8 chars (`shortTrail`), refuse a trail name two trails share.
+- Faster chairs (`features/lifts.lua`, `sp lifts ...`): writes DispatchIntervalSeconds and calls
+  `RebuildChairMeshes(0)`; +58% riders measured at 5.3 s (Nova Chair 64 -> 101/game h vs Uplift 77 -> 78).
+  Kept per map by lift id in lasting section `fastchairs`, re-applied every 10 s after a load. Steps 5.3 /
+  4.5 / 4.0 / 3.5 / 3.0 s (only 5.3 tried live). Now: Nova Chair, Uplift, Whirlwind Quad, Vern's Cruiser at 5.3.
+- Chairs keys (page 2, row 3, cols 6-7): Chairs ▲ (32b7cdcf, live, `lifts faster selected`) shows the lift open in
+  the lift panel (`ULiftControlPanelWidget.ManagedLift`, nil when closed) - name, s/chair (* = changed), wait;
+  Chairs ▼ (beb018f7, `lifts slower selected`). Verified open and closed.
+- Usage logger (`features/usage.lua`, `sp usage`, from the usage-study session): a line per quarter game hour to
+  `%LOCALAPPDATA%\SkiPanel\usage-<map>.jsonl`, running since 23:50.
+
+**Open / next**
+- Usage study session "Chart trail and lift usage, pick trails to redo" (local_56906807-77a1-48de-b2ea-26d995ce2008):
+  charts at https://claude.ai/artifact/HxXD1NVzWGQQYiQUaSCPvL; its time-of-day charts need a game day or two of
+  logger data, then a rebuild (steps in the shared notes folder, `usage-study.md`). Its picks: demolish 13
+  Osprey/Harebell back-country trails; Mellow Lane / Harebell Creek are dead because their lifts are; Home Free
+  carries 32% of runs; light the Whirlwind pod; Dec-Jan Y2 run counts look broken (unexplained).
+- Re-light the under-lit night trails with the new model (Lights key per trail): Snowy Wall 20%, Easy Street 42,
+  Ice Ice Baby 48, Snow Angel 53, Pika 61, Lucky Refuge 62, Hoss 63, Chillax 66, Eagle 68, Crystal 69, Fuzzy 71,
+  Icy Wander 76, Frosty 76. Then point Daylight trails at `coverage`.
+- Planner: add a centre row for trails too wide to light from their edges (on-trail Tower Lights work).
+- Chairs below 5.3 s untested (watch for bunching / loading). Snowblowers on Home Free placed earlier (36).
+- Not tried in game: `sp lights clear`, `sp lifts normal`, calm winds off + game restart.
+- Offline tests live in the old scratchpad
+  (`C:\Users\Admin\AppData\Local\Temp\claude\s\106953925907\scratchpad\luascripts`, wasmoon in `..\luatest`):
+  all suites pass (plan 31, daylight 25, lifts, snowplan 9, features 21/13, saved 22, wind 15, party 15,
+  promote 8); plugin `bun test` 4 files pass. The scratchpad can be wiped by a reboot.
 
 ## Where things stand
 - SkiPanel is a UE4SS 4 Lua mod (`mod/SkiPanel`, junctioned into the game's `ue4ss\Mods`). All game features live in
