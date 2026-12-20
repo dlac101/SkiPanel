@@ -443,3 +443,13 @@
   daylight records (none) restored afterward; checked equal to the snapshot after a daylight tick.
 - Stream Deck: page 2 row 3 col 3, "Open at 7:30" (command `trails opening 7:30`, resort.svg, id 19922100).
   Not pressed yet. The plugin's command.html hint mentions it, but the plugin isn't reinstalled (hint only).
+- Basecamp lift test (user OK'd "lets try it"), quad A = BP_FixedChair4_C at (-6408, 3285), quad B at (-4952, 7873)
+  as control, both Fast, 1021 m cable:
+  - Writing ALiftActor.DispatchIntervalSeconds 8.0 -> 5.3 changes GetDispatchIntervalSeconds and the wait estimate
+    only: riders stayed 64/game h (B 77). Chairs come at cable speed / spacing, and spacing was laid out at
+    build as OperatingSpeed x DispatchInterval (7 m/s x 8 s = 56 m -> 36 chairs).
+  - ALiftActor:RebuildChairMeshes(0) after the write re-lays them: 55 chairs, still Operating. Riders then
+    101/game h vs B 78 (+58%, chairs x1.53). Queue still grew in the morning rush, slower.
+  - Live only: likely back to 8 s / 36 chairs on load (economy row FourPersonFixed dispatch 8.0). Not yet a
+    SkiPanel feature. Usage study session started (usage.lua logger, b4f92f8), loaded 23:50.
+
