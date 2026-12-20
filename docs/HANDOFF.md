@@ -41,6 +41,8 @@ The newest findings are appended at the end of this file, by date; this section 
   `demolish.state` = { selected, same, armed (s left), lights, blowers }; first press previews, a second within
   `KEY_SECONDS` 10 on the same selected trail demolishes. Plugin installed. Mellow Lane was demolished by command at
   ~15:50 (3 lights, neighbours' coverage unchanged) but the crash below reverted it: the game reloaded an older save.
+  Key verified live 16:08 after the fix was loaded (16:05): Harebell Creek (7 lights, 2 blowers; its first press was
+  my own test arm) and Mellow Lane (3 lights, 1 blower) demolished, 29 trails, Crispy Lane still 98% lit, no crash.
 - **Crashes 2026-12-20 (CL10036), same signature `PCallStackHash 9BAB39AA...`**: 15:47:10 (18 s after launch) and
   15:57:26 (just after a SkiPanel reload while Harebell Creek's trail panel was open; the Demolish key had only
   previewed, no demolish ran). Symbolised with `UE4SS.pdb` + dbghelp (scratchpad `sym.ps1`): engine tick ->
