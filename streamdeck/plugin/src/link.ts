@@ -21,6 +21,7 @@ export type GameState = {
 	trails?: { total: number; open: number; closed: number; groomed: number; daylight?: boolean; limited?: number };
 	wind?: { calm: boolean; cap: number; mph: number; slowed: number };
 	lights?: { selected?: string; lit?: number };
+	blowers?: { selected?: string; covered?: number };
 	snow?: { count: number; blowing: number; free: boolean; boost: number };
 	staff?: { tireless: boolean; noBreakdowns: boolean; xpFactor: number; restFactor?: number; perBuilding?: number; promotions?: number };
 	speed?: { paused: boolean; heldRate?: number };

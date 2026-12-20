@@ -157,11 +157,31 @@ M.PLAN_STEP_CM = 500
 M.MAX_PLACE = 60
 M.NEAR_GAP = 0.9 -- a site may come no closer than this share of the planned gap to any part of the trail
 
--- `curves` from M.curves; `sources` from M.sources; `siteOk(x, y)` -> true/false (slope, obstacles...).
--- Returns { sites = { { x, y, yaw (deg, facing the trail), along (cm) }, ... }, before, after (0-1),
--- skipped (samples no site could light), samples }.
-function M.plan(curves, sources, siteOk, radius)
-    radius = radius or M.TOWER_RADIUS_CM
+-- What a placed thing covers. A light: a circle of `radius`, standing edgeGap(width) out, facing the trail.
+-- A shape has: gap(widthCm) -> cm outside the edge; aims = degrees added to the square-to-trail facing (each
+-- is tried); reach = the farthest it covers (cm); covers(site, x, y) for a site { x, y, fx, fy } (fx, fy = unit
+-- facing); covered(sources, x, y) for what already stands.
+function M.circleShape(radius)
+    local r2 = radius * radius
+    return {
+        gap = M.edgeGap,
+        aims = { 0 },
+        reach = radius,
+        covers = function(site, x, y)
+            local dx, dy = x - site.x, y - site.y
+            return dx * dx + dy * dy <= r2
+        end,
+        covered = lit,
+    }
+end
+
+-- `curves` from M.curves; `sources` from M.sources (or the shape's own kind); `siteOk(x, y)` -> true/false
+-- (slope, obstacles...); `shape` defaults to a light of `radius`.
+-- Returns { sites = { { x, y, yaw (deg, facing the trail), along (cm), gap }, ... }, before, after (0-1),
+-- skipped (samples no site could cover), samples }.
+function M.plan(curves, sources, siteOk, radius, shape)
+    shape = shape or M.circleShape(radius or M.TOWER_RADIUS_CM)
+    local covers, reach = shape.covers, shape.reach
     local samples, stations, along = {}, {}, 0
     for _, c in ipairs(curves) do
         local steps = math.max(1, math.ceil(c.len / M.PLAN_STEP_CM))
@@ -172,29 +192,36 @@ function M.plan(curves, sources, siteOk, radius)
             local tx, ty = tangent(c, t)
             local half = c.w / 2
             local s = along + c.len * t
-            stations[#stations + 1] = { x = x, y = y, nx = -ty, ny = tx, half = half, w = c.w, s = s }
+            stations[#stations + 1] = { x = x, y = y, nx = -ty, ny = tx, half = half, w = c.w, s = s,
+                first = #samples + 1 }
             for _, f in ipairs({ 0, -1, -0.5, 0.5, 1 }) do
                 samples[#samples + 1] = { x = x - ty * half * f, y = y + tx * half * f, s = s }
             end
         end
         along = along + c.len
     end
-    local r2 = radius * radius
     local lit0 = 0
     for _, p in ipairs(samples) do
-        p.lit = lit(sources, p.x, p.y)
+        p.lit = shape.covered(sources, p.x, p.y)
         if p.lit then lit0 = lit0 + 1 end
     end
     local sites, skipped = {}, 0
-    -- With a light at x, y: how far along the first sample still dark would be, and how many samples it lights.
-    local function score(x, y)
-        local n, frontier = 0, math.huge
-        for _, p in ipairs(samples) do
-            if not p.lit then
-                local dx, dy = p.x - x, p.y - y
-                if dx * dx + dy * dy <= r2 then n = n + 1
-                elseif not p.skip and p.s < frontier then frontier = p.s end
+    -- With `site` placed: how far along the first sample still uncovered would be (samples run in order along
+    -- the trail, and everything before `from` is covered or skipped), and how many samples between samples
+    -- lo and hi it newly covers.
+    local function score(site, from, lo, hi)
+        local frontier = math.huge
+        for i = from, #samples do
+            local p = samples[i]
+            if not p.lit and not p.skip and not covers(site, p.x, p.y) then
+                frontier = p.s
+                break
             end
+        end
+        local n = 0
+        for i = lo, hi do
+            local p = samples[i]
+            if not p.lit and covers(site, p.x, p.y) then n = n + 1 end
         end
         return frontier, n
     end
@@ -202,29 +229,48 @@ function M.plan(curves, sources, siteOk, radius)
     -- (seen live: 5.2 m on Frosty Lane). Keep every site at least NEAR_GAP of the gap outside every stretch.
     local function clearOfTrail(x, y)
         for _, st in ipairs(stations) do
-            local lim = st.half + M.edgeGap(st.w) * M.NEAR_GAP
+            local lim = st.half + shape.gap(st.w) * M.NEAR_GAP
             local dx, dy = st.x - x, st.y - y
             if dx * dx + dy * dy < lim * lim then return false end
         end
         return true
     end
+    local okCache = {}
+    local function siteAccepted(x, y)
+        if siteOk == nil then return true end
+        local key = x .. "," .. y
+        if okCache[key] == nil then okCache[key] = siteOk(x, y) and true or false end
+        return okCache[key]
+    end
     while #sites < M.MAX_PLACE do
-        local target = nil
-        for _, p in ipairs(samples) do
-            if not p.lit and not p.skip then target = p; break end
+        local target, targetIndex = nil, nil
+        for i, p in ipairs(samples) do
+            if not p.lit and not p.skip then target, targetIndex = p, i; break end
         end
         if target == nil then break end
         local candidates = {}
-        for _, st in ipairs(stations) do
-            if math.abs(st.s - target.s) <= radius then
-                local off = st.half + M.edgeGap(st.w)
+        for si, st in ipairs(stations) do
+            if math.abs(st.s - target.s) <= reach then
+                -- samples within reach along the trail, for counting what a site here adds
+                local lo, hi = si, si
+                while lo > 1 and st.s - stations[lo - 1].s <= reach do lo = lo - 1 end
+                while hi < #stations and stations[hi + 1].s - st.s <= reach do hi = hi + 1 end
+                local loS = stations[lo].first
+                local hiS = (hi < #stations) and (stations[hi + 1].first - 1) or #samples
+                local off = st.half + shape.gap(st.w)
                 for _, side in ipairs({ -1, 1 }) do
                     local x, y = st.x + st.nx * off * side, st.y + st.ny * off * side
-                    local dx, dy = target.x - x, target.y - y
-                    if dx * dx + dy * dy <= r2 and clearOfTrail(x, y) then
-                        local frontier, n = score(x, y)
-                        candidates[#candidates + 1] = { x = x, y = y, s = st.s, n = n, frontier = frontier, gap = off - st.half,
-                            yaw = math.deg(math.atan(-st.ny * side, -st.nx * side)) }
+                    if clearOfTrail(x, y) then
+                        local square = math.deg(math.atan(-st.ny * side, -st.nx * side))
+                        for _, aim in ipairs(shape.aims) do
+                            local yaw = square + aim
+                            local site = { x = x, y = y, fx = math.cos(math.rad(yaw)), fy = math.sin(math.rad(yaw)) }
+                            if covers(site, target.x, target.y) then
+                                local frontier, n = score(site, targetIndex, loS, hiS)
+                                candidates[#candidates + 1] = { site = site, s = st.s, n = n, frontier = frontier,
+                                    gap = off - st.half, yaw = yaw, aim = aim }
+                            end
+                        end
                     end
                 end
             end
@@ -232,20 +278,21 @@ function M.plan(curves, sources, siteOk, radius)
         table.sort(candidates, function(a, b)
             if a.frontier ~= b.frontier then return a.frontier > b.frontier end
             if a.n ~= b.n then return a.n > b.n end
-            return a.s > b.s
+            if a.s ~= b.s then return a.s > b.s end
+            return math.abs(a.aim) < math.abs(b.aim)
         end)
         local chosen = nil
         for _, cand in ipairs(candidates) do
-            if siteOk == nil or siteOk(cand.x, cand.y) then chosen = cand; break end
+            if siteAccepted(cand.site.x, cand.site.y) then chosen = cand; break end
         end
         if chosen == nil then
             target.skip = true
             skipped = skipped + 1
         else
-            sites[#sites + 1] = { x = chosen.x, y = chosen.y, yaw = chosen.yaw, along = chosen.s, gap = chosen.gap }
+            sites[#sites + 1] = { x = chosen.site.x, y = chosen.site.y, yaw = chosen.yaw, along = chosen.s,
+                gap = chosen.gap, aim = chosen.aim }
             for _, p in ipairs(samples) do
-                local dx, dy = p.x - chosen.x, p.y - chosen.y
-                if dx * dx + dy * dy <= r2 then p.lit = true end
+                if not p.lit and covers(chosen.site, p.x, p.y) then p.lit = true end
             end
         end
     end
@@ -307,6 +354,7 @@ local function findTrail(query)
     if found == nil then error("no trail matches '" .. tostring(query) .. "'") end
     return found
 end
+M.findTrail = findTrail
 
 -- Something with a validation component to ask for slope and ground: any placed Tower Light.
 local function validator()
@@ -393,6 +441,8 @@ local function siteChecker()
     end
     return ok, function(x, y) return ground[x .. "," .. y] end, reasons
 end
+M.siteChecker = siteChecker
+M.point, M.tangent = point, tangent
 
 -- Trees between a light and its trail. Verified live 2026-12-19 on the 15 Frosty Lane lights: trees blocked
 -- every light's line to the trail (34 in all); UObstacleDataManager:ClearObstaclesAlongCorridor(path,

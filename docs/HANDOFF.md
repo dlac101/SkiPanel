@@ -340,4 +340,13 @@
   on, target 30 cm (default). Camera moved to it. Waiting for the user to look at the cone.
 - Light gap on wide trails: Home Free's 41 lights sit 19.4 m out (0.28 x 69 m); the user finds that a bit far.
   Home Free is only 68% lit (50 m light radius vs 19 m gap + 69 m width). Gap rule needs a cap.
+- User confirmed the test blower's cone points into Home Free (follows the actor yaw).
+- Built (not loaded yet): snowmaking.lua (`sp blowers [trail] | plan | place`, state blowers {selected,
+  covered}). lights.plan now takes a shape (lights.circleShape(radius) by default; snowmaking.shape(len, half)
+  = cone at 0.9 x length and 0.9 x half-angle, gap 10 m, aims 0/+-20/+-40 off square), samples counted per
+  window for speed; lights results unchanged (test-plan.ts ALL PASS). Exposed lights.findTrail, siteChecker,
+  point, tangent; sites carry aim. New blowers copy the settings of a blower already covering the trail; trees
+  felled tree by tree inside the cone up to 3 m past the trail edge (toward the trail). Offline
+  test-snowplan.ts: 13 blowers/km on 25 m, 23/km on 69 m, all PASS. Plugin display "blowers" ("Snow / <trail> /
+  N% covered"), deck page 2 row 3 col 6 (id e751d9b5, weather.svg, press: blowers place selected).
 
