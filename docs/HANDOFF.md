@@ -279,4 +279,18 @@
   tried: calling OnMonthChanged(current month) to force a refill (unknown monthly side effects; ask first).
 - Watch 1 (pool-watch.ps1 + pool-diff.lua in scratchpad): game 9:09 -> 11:05 (2 game hours, then paused), pool
   stayed 11, nobody new. So no hourly refill; daily or monthly still open.
+- Watch 2 started at day-19 00:40 (total 456.7): pool had grown 11 -> 19 between 11:05 and 00:40 while nobody
+  watched, so the refill is probably daily at midnight. Watcher runs up to 4 h to catch the next one.
+
+## Apres party (user asked to "build it out", 2026-12-19; read only so far)
+
+- "Apres Party" is a marketing campaign, not its own system. SeasonCampaigns (3 per season, UI has 3 cards)
+  changes by season: now VIP Experience (running, 61.8 h left), Powder Chasers $1,500, Holiday Rush $26,500; no
+  Apres Party, so the deck's Apres Party key has nothing to launch. FMarketingCampaign.ApresBias 0-1 (VIP 0.4,
+  Holiday 0.2, Powder 0). No reflected pool of all campaigns (EconomySettingsDataAsset has none).
+- Apres venues: BuildingActor:HasAnyCapability(4): Irish Pub x2, Counter Bar x2, Wine Bar x1, Base Lodge x1.
+  UGuestInteractionProcessor.ApresBarApresRegenPerGameMinute read -0.012 (via FindFirstOf, may be the CDO),
+  DanceSlotShare 0.35. FGuestNeeds.Apres; EGuestArchetype.ApresFiend; ERevenueCategory.Apres = 2.
+- Idea: "Apres Party anytime": borrow an unused campaign slot (rename, +16% guests, high ApresBias, 8 h), launch
+  free, restore the slot after. Unknowns: setting the FText name, what ApresBias does in practice.
 
