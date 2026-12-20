@@ -63,34 +63,42 @@ end
 
 local function plain(s) return (s or ""):lower():gsub("[^%w]", "") end
 
--- The building open in the game's building panel (lifts open there too), as the Lights and Snow keys read the
--- trail panel: UBuildingManagementWidget.NameEditBox of an instance that is in the viewport and not
--- collapsed/hidden (ESlateVisibility 1/2). Returns its name or nil.
-function M.selectedName()
-    for _, w in ipairs(FindAllOf("BuildingManagementWidget") or {}) do
+-- The lift open in the game's lift panel: ULiftControlPanelWidget.ManagedLift, seen live 2026-12-20 (Whirlwind
+-- Quad while it was open, nil before any lift was opened). The panel is nested in another widget, so it is never
+-- "in the viewport" itself. Lifts don't open in UBuildingManagementWidget (it kept showing the last building).
+-- Returns the lift actor or nil.
+function M.selectedLift()
+    for _, w in ipairs(FindAllOf("LiftControlPanelWidget") or {}) do
         if w:IsValid() and not w:GetFullName():find("Default__", 1, true) then
-            local ok, name = pcall(function()
+            local ok, l = pcall(function()
                 local vis = w:GetVisibility()
-                if not w:IsInViewport() or vis == 1 or vis == 2 then return nil end
-                return w.NameEditBox:GetText():ToString()
+                if vis == 1 or vis == 2 then return nil end
+                local lift = w.ManagedLift
+                if lift ~= nil and lift:IsValid() then return lift end
+                return nil
             end)
-            if ok and name ~= nil and name ~= "" then return name end
+            if ok and l ~= nil then return l end
         end
     end
     return nil
 end
 
--- Lifts matching `query`: "all" = every chairlift; else a name (exact, then part of one). A name that two
--- lifts share is refused, as for trails.
+-- The selected lift as allLifts() lists it, or nil.
+local function selectedEntry()
+    local actor = M.selectedLift()
+    if actor == nil then return nil end
+    local full = actor:GetFullName()
+    for _, l in ipairs(allLifts()) do
+        if l.actor:GetFullName() == full then return l end
+    end
+    return nil
+end
+
 local function find(query)
     if plain(query) == "selected" then
-        local name = M.selectedName()
-        if name == nil then error("no lift selected: click one in the game first", 0) end
-        local same = {}
-        for _, l in ipairs(allLifts()) do if l.name == name then same[#same + 1] = l end end
-        if #same == 0 then error("'" .. name .. "' isn't a lift", 0) end
-        if #same > 1 then error(string.format("%d lifts are called '%s': rename one, then try again", #same, name), 0) end
-        return same
+        local l = selectedEntry()
+        if l == nil then error("no lift selected: click one in the game first", 0) end
+        return { l }
     end
     local q = plain(query)
     if q == "" then error("which lift? a name, selected or all, e.g. sp lifts fast nova") end
@@ -278,9 +286,8 @@ function M.status()
     return "Chairlifts: " .. table.concat(rows, "; ")
 end
 
--- Live values for the Stream Deck link, for the lift open in the building panel: { selected = name, interval
--- (s per chair now), own (its own), wait (estimated seconds for its queue) }; { selected, same = n } when the
--- name is shared; {} when nothing, or not a chairlift, is open. Queues walk every guest, so they are counted
+-- Live values for the Stream Deck link, for the lift open in the lift panel: { selected = name, interval
+-- (s per chair now), own (its own), wait (estimated seconds for its queue) }; {} when no chairlift is open. Queues walk every guest, so they are counted
 -- at most every STATE_CACHE_S.
 M.STATE_CACHE_S = 10
 local function queues()
@@ -301,14 +308,9 @@ local function queues()
 end
 
 function M.state()
-    local name = M.selectedName()
-    if name == nil then return {} end
-    local same = {}
-    for _, l in ipairs(allLifts()) do if l.name == name then same[#same + 1] = l end end
-    if #same == 0 then return {} end
-    if #same > 1 then return { selected = name, same = #same } end
-    local l = same[1]
-    if not M.CHAIRLIFTS[l.type] then return {} end
+    local l = selectedEntry()
+    if l == nil or not M.CHAIRLIFTS[l.type] then return {} end
+    local name = l.name
     local now, own = intervals(l)
     local q = queues()[l.key] or 0
     local ok, w = pcall(function() return l.actor:GetEstimatedQueueWaitSeconds(q) end)

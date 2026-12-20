@@ -469,4 +469,8 @@
   faster/slower step one lift from its own place; state = { selected, interval, own, wait } or { selected, same }.
   Keys: 32b7cdcf `lifts faster selected` ("Chairs ▲ / Nova / Chair / 5.3s* / wait 4m"), beb018f7 `lifts
   slower selected`. Not yet seen with a lift selected; unknown whether a closed panel stays "visible".
+- Correction: lifts don't open in UBuildingManagementWidget (it kept "Mid East Maint Shop" with Whirlwind Quad
+  open). ULiftControlPanelWidget.ManagedLift holds the open lift (nil before any was opened; the widget is nested,
+  IsInViewport false). lifts.selectedLift() uses it: the actor itself, so shared names can't mix lifts up.
+  Live with the file dofile'd: Whirlwind Quad, 5.3 s (own 8.0), wait 222 s. Unknown: cleared on close?
 
