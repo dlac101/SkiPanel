@@ -140,12 +140,15 @@ export function title(display: Display, state: GameState | undefined): string {
 		}
 		case "chairs": {
 			const l = state.lifts;
+			// The lift open in the game's building panel: its name, seconds per chair (* = SkiPanel's), its wait.
 			if (!l) return "Chairs ▲\n?";
-			// The fastest step set (s per chair); "2/4" = 2 of the 4 chairlifts at it or faster.
-			const speed = l.step === undefined ? (l.faster > 0 ? `${l.faster} fast` : "normal")
-				: l.slower === 0 ? `${l.step}s all` : `${l.step}s ${l.faster}/${l.faster + l.slower}`;
-			const wait = l.wait >= 60 ? `wait ${Math.round(l.wait / 60)}m` : l.wait > 0 ? `wait ${l.wait}s` : "no lines";
-			return `Chairs ▲\n${speed}\n${wait}`;
+			if (!l.selected) return "Chairs ▲\nselect\na lift";
+			const name = shortTrail(l.selected);
+			if (l.same) return `Chairs\n${name}\n${l.same} same\nname!`;
+			const secs = (n?: number) => (n === undefined ? "?" : `${Number(n.toFixed(1))}s`);
+			const changed = l.interval !== undefined && l.own !== undefined && l.interval < l.own - 0.01;
+			const wait = !l.wait ? "no line" : l.wait >= 60 ? `wait ${Math.round(l.wait / 60)}m` : `wait ${l.wait}s`;
+			return `Chairs ▲\n${name}\n${secs(l.interval)}${changed ? "*" : ""}\n${wait}`;
 		}
 	}
 }

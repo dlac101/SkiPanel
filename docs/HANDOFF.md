@@ -463,4 +463,10 @@
   `lifts faster`, title "Chairs ▲ / 5.3s all / wait 2m"; col 6 (beb018f7) command `lifts slower`, "Chairs ▼ /
   slower". Also fixed: fast/normal cleared a global stateCache (declared below them). Before this load the user
   pressed the old key (`lifts fast all`): 4 chairlifts at 5.3 s.
+- Chairs keys per selected lift (user: "only for the lift that is selected", "same mech as snow and light"):
+  lifts.selectedName() = visible UBuildingManagementWidget.NameEditBox (lifts open in the building panel; live
+  it read "Mid East Maint Shop", visibility 4); find("selected") refuses none / not a lift / shared name.
+  faster/slower step one lift from its own place; state = { selected, interval, own, wait } or { selected, same }.
+  Keys: 32b7cdcf `lifts faster selected` ("Chairs ▲ / Nova / Chair / 5.3s* / wait 4m"), beb018f7 `lifts
+  slower selected`. Not yet seen with a lift selected; unknown whether a closed panel stays "visible".
 

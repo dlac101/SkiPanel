@@ -63,11 +63,37 @@ end
 
 local function plain(s) return (s or ""):lower():gsub("[^%w]", "") end
 
+-- The building open in the game's building panel (lifts open there too), as the Lights and Snow keys read the
+-- trail panel: UBuildingManagementWidget.NameEditBox of an instance that is in the viewport and not
+-- collapsed/hidden (ESlateVisibility 1/2). Returns its name or nil.
+function M.selectedName()
+    for _, w in ipairs(FindAllOf("BuildingManagementWidget") or {}) do
+        if w:IsValid() and not w:GetFullName():find("Default__", 1, true) then
+            local ok, name = pcall(function()
+                local vis = w:GetVisibility()
+                if not w:IsInViewport() or vis == 1 or vis == 2 then return nil end
+                return w.NameEditBox:GetText():ToString()
+            end)
+            if ok and name ~= nil and name ~= "" then return name end
+        end
+    end
+    return nil
+end
+
 -- Lifts matching `query`: "all" = every chairlift; else a name (exact, then part of one). A name that two
 -- lifts share is refused, as for trails.
 local function find(query)
+    if plain(query) == "selected" then
+        local name = M.selectedName()
+        if name == nil then error("no lift selected: click one in the game first", 0) end
+        local same = {}
+        for _, l in ipairs(allLifts()) do if l.name == name then same[#same + 1] = l end end
+        if #same == 0 then error("'" .. name .. "' isn't a lift", 0) end
+        if #same > 1 then error(string.format("%d lifts are called '%s': rename one, then try again", #same, name), 0) end
+        return same
+    end
     local q = plain(query)
-    if q == "" then error("which lift? a name or all, e.g. sp lifts fast nova") end
+    if q == "" then error("which lift? a name, selected or all, e.g. sp lifts fast nova") end
     local list = allLifts()
     if q == "all" then
         local out = {}
@@ -168,64 +194,60 @@ function M.normal(query)
     return "Chairs back to normal: " .. table.concat(parts, ", ") .. "."
 end
 
--- The fastest interval set on any chairlift of this map, or nil.
-local function currentStep()
-    local best = nil
-    for _, l in ipairs(allLifts()) do
-        local entry = F[l.map] and F[l.map][l.key]
-        if entry ~= nil and (best == nil or entry.interval < best) then best = entry.interval end
-    end
-    return best
+-- A lift's interval now (set by SkiPanel, or its own) and its own.
+local function intervals(l)
+    local entry = F[l.map] and F[l.map][l.key]
+    local own = entry and entry.orig or ownInterval(l.type) or l.actor:GetDispatchIntervalSeconds()
+    return entry and entry.interval or own, own
 end
 
--- sp lifts faster / slower: every chairlift one step along M.STEPS; slower from the first step is normal.
-function M.faster()
-    local now = currentStep()
-    -- Chairlifts still slower than the current step (left out, or added since) catch up first.
-    if now ~= nil then
-        for _, l in ipairs(allLifts()) do
-            if M.CHAIRLIFTS[l.type] then
-                local entry = F[l.map] and F[l.map][l.key]
-                local at = entry and entry.interval or ownInterval(l.type) or l.actor:GetDispatchIntervalSeconds()
-                if at > now + 0.01 then return M.fast("all", now) end
-            end
-        end
+-- Puts a lift at `interval` (its own interval or slower = normal again). Returns "name a -> b chairs".
+local function setInterval(l, interval)
+    local _, own = intervals(l)
+    local before = chairs(l.actor)
+    F[l.map] = F[l.map] or {}
+    if interval >= own - 0.01 then
+        apply(l.actor, own)
+        F[l.map][l.key] = nil
+    else
+        apply(l.actor, interval)
+        F[l.map][l.key] = { interval = interval, orig = own, name = l.name }
     end
-    local nextStep = nil
-    for _, s in ipairs(M.STEPS) do
-        if now == nil or s < now - 0.01 then nextStep = s; break end
-    end
-    if nextStep == nil then return string.format("Chairs are at the fastest step already (one every %.1f s).", now) end
-    return M.fast("all", nextStep)
+    return string.format("%s %d -> %d chairs, one every %.1f s", l.name, before, chairs(l.actor), math.min(interval, own))
 end
 
-function M.slower()
-    local now = currentStep()
-    if now == nil then return "Chairs are normal already." end
-    local prev = nil
-    for _, s in ipairs(M.STEPS) do
-        if s > now + 0.01 then prev = s end
-    end
-    if prev == nil then return M.normal("all") end
+-- sp lifts faster|slower [lift|selected|all]: each lift one step along M.STEPS from where it is (default the
+-- selected lift); slower from the first step is the lift's own interval.
+local function step(query, dir)
     local parts = {}
-    for _, l in ipairs(allLifts()) do
-        local entry = F[l.map] and F[l.map][l.key]
-        if entry ~= nil and entry.interval < prev - 0.01 then
-            local before = chairs(l.actor)
-            if prev >= entry.orig - 0.01 then
-                apply(l.actor, entry.orig) -- the step reached its own interval: normal again
-                F[l.map][l.key] = nil
+    for _, l in ipairs(find(query or "selected")) do
+        if M.CHAIRLIFTS[l.type] then
+            local now, own = intervals(l)
+            local target = nil
+            if dir > 0 then
+                for _, s in ipairs(M.STEPS) do
+                    if s < now - 0.01 then target = s; break end
+                end
+                if target == nil then parts[#parts + 1] = string.format("%s (fastest step already, %.1f s)", l.name, now) end
+            elseif now >= own - 0.01 then
+                parts[#parts + 1] = l.name .. " (normal already)"
             else
-                apply(l.actor, prev)
-                entry.interval = prev
+                target = own
+                for _, s in ipairs(M.STEPS) do
+                    if s > now + 0.01 and s < target then target = s end
+                end
             end
-            parts[#parts + 1] = string.format("%s %d -> %d chairs", l.name, before, chairs(l.actor))
+            if target ~= nil then parts[#parts + 1] = setInterval(l, target) end
+        else
+            parts[#parts + 1] = l.name .. " (not a chairlift)"
         end
     end
     saved.save()
     stateCache = nil
-    return string.format("Chairs one every %.1f s: %s.", prev, table.concat(parts, ", "))
+    return "Chairs: " .. table.concat(parts, ", ") .. "."
 end
+function M.faster(query) return step(query, 1) end
+function M.slower(query) return step(query, -1) end
 
 -- Re-applies remembered intervals the game has reset (a loaded save, a rebuilt lift). Returns how many.
 function M.check()
@@ -256,11 +278,12 @@ function M.status()
     return "Chairlifts: " .. table.concat(rows, "; ")
 end
 
--- Live values for the Stream Deck link: { faster = lifts with faster chairs, slower = chairlifts that could
--- still get them, step = the fastest interval set (nil = none), wait = the longest estimated lift wait in seconds, waitLift = its name }. Counting queues
--- walks every guest, so it is cached for STATE_CACHE_S.
+-- Live values for the Stream Deck link, for the lift open in the building panel: { selected = name, interval
+-- (s per chair now), own (its own), wait (estimated seconds for its queue) }; { selected, same = n } when the
+-- name is shared; {} when nothing, or not a chairlift, is open. Queues walk every guest, so they are counted
+-- at most every STATE_CACHE_S.
 M.STATE_CACHE_S = 10
-function M.state()
+local function queues()
     if stateCache ~= nil and os.clock() - stateAt < M.STATE_CACHE_S then return stateCache end
     local queued = {}
     local gs = FindFirstOf("GuestSimulationSubsystem")
@@ -273,23 +296,23 @@ function M.state()
             end
         end)
     end
-    local s = { faster = 0, slower = 0, wait = 0, step = currentStep() }
-    for _, l in ipairs(allLifts()) do
-        if M.CHAIRLIFTS[l.type] then
-            if F[l.map] and F[l.map][l.key] then
-                s.faster = s.faster + 1
-            elseif (ownInterval(l.type) or l.actor:GetDispatchIntervalSeconds()) > M.FAST_INTERVAL_S + 0.01 then
-                s.slower = s.slower + 1
-            end
-        end
-        local q = queued[l.key] or 0
-        if q > 0 then
-            local ok, w = pcall(function() return l.actor:GetEstimatedQueueWaitSeconds(q) end)
-            if ok and w > s.wait then s.wait, s.waitLift = math.floor(w + 0.5), l.name end
-        end
-    end
-    stateCache, stateAt = s, os.clock()
-    return s
+    stateCache, stateAt = queued, os.clock()
+    return queued
+end
+
+function M.state()
+    local name = M.selectedName()
+    if name == nil then return {} end
+    local same = {}
+    for _, l in ipairs(allLifts()) do if l.name == name then same[#same + 1] = l end end
+    if #same == 0 then return {} end
+    if #same > 1 then return { selected = name, same = #same } end
+    local l = same[1]
+    if not M.CHAIRLIFTS[l.type] then return {} end
+    local now, own = intervals(l)
+    local q = queues()[l.key] or 0
+    local ok, w = pcall(function() return l.actor:GetEstimatedQueueWaitSeconds(q) end)
+    return { selected = name, interval = now, own = own, wait = (ok and q > 0) and math.floor(w + 0.5) or 0 }
 end
 
 local loop = nil

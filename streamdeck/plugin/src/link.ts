@@ -22,7 +22,7 @@ export type GameState = {
 	wind?: { calm: boolean; cap: number; mph: number; slowed: number };
 	lights?: { selected?: string; lit?: number; same?: number };
 	blowers?: { selected?: string; covered?: number; same?: number };
-	lifts?: { faster: number; slower: number; wait: number; waitLift?: string; step?: number };
+	lifts?: { selected?: string; interval?: number; own?: number; wait?: number; same?: number };
 	snow?: { count: number; blowing: number; free: boolean; boost: number };
 	staff?: { tireless: boolean; noBreakdowns: boolean; xpFactor: number; restFactor?: number; perBuilding?: number; promotions?: number };
 	speed?: { paused: boolean; heldRate?: number };
