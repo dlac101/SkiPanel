@@ -439,17 +439,23 @@ local function findTrail(query)
 end
 M.findTrail = findTrail
 
--- Something with a validation component to ask for slope and ground: any placed Tower Light.
+-- Something with a validation component to ask for slope and ground: a placed Tower Light, else any placed
+-- building. Checked live 2026-12-20 in a new game with no lights: six building types (base lodge, cabin, patrol
+-- hut, ...) gave the same ground height and slope at the same points, so the owner doesn't matter.
 local function validator()
     local reg = game.require("PlaceableRegistrySubsystem")
-    local v
+    local tower, any
     reg.Buildings:ForEach(function(_, e)
         local b = e:get()
-        if v == nil and b ~= nil and b:IsValid() and b:GetClass():GetFName():ToString() == "BP_TowerLight_C" then
-            v = b.ValidationComponent
+        if tower == nil and b ~= nil and b:IsValid() then
+            local ok, v = pcall(function() return b.ValidationComponent end)
+            if ok and v ~= nil and v:IsValid() then
+                if b:GetClass():GetFName():ToString() == "BP_TowerLight_C" then tower = v elseif any == nil then any = v end
+            end
         end
     end)
-    if v == nil then error("build one Tower Light by hand first (SkiPanel borrows its placement checks)") end
+    local v = tower or any
+    if v == nil then error("build any building first (SkiPanel borrows its placement checks)") end
     return v
 end
 
@@ -658,9 +664,9 @@ function M.place(query)
     local plan = planFor(query)
     if #plan.sites == 0 then return "Nothing to place: " .. describe(plan) .. extendHours(plan.trail.id) end
     local gs = StaticFindObject("/Script/Engine.Default__GameplayStatics")
-    local cls = StaticFindObject(M.TOWER_CLASS)
+    local cls = game.class(M.TOWER_CLASS)
     local pc = FindFirstOf("PlayerController")
-    if cls == nil or not cls:IsValid() then error("Tower Light class not found") end
+    if cls == nil then error("Tower Light class not found") end
     local om = game.get("ObstacleDataManager")
     local placed, failed, felled = 0, 0, 0
     for _, s in ipairs(plan.sites) do

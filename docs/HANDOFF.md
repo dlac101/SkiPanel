@@ -43,6 +43,22 @@ The newest findings are appended at the end of this file, by date; this section 
   ~15:50 (3 lights, neighbours' coverage unchanged) but the crash below reverted it: the game reloaded an older save.
   Key verified live 16:08 after the fix was loaded (16:05): Harebell Creek (7 lights, 2 blowers; its first press was
   my own test arm) and Mellow Lane (3 lights, 1 blower) demolished, 29 trails, Crispy Lane still 98% lit, no crash.
+- **Guests can't reach the bars (2026-12-20 evening):** game toast "10 guests: Can't reach the bars (in Harebell
+  Falls)". Harebell Falls = hub at -98,260 m (Vern's Cruiser top, Harebell Skyway bottom, Crispy Lane start, Frosty
+  Lane end); all 10 apres venues are open, and the base ones (Basecamp) are busy. Mellow Lane and Harebell Creek were the
+  only Beginner runs from Harebell Falls to Basecamp; only Crispy Lane (Intermediate) is left, so beginners there have
+  no way down to the bars. Fix needs a Beginner run Harebell Falls -> Basecamp (built by the user in game). `sp
+  demolish` checks lights and blowers only, not routes. A hook on GuestAlertToastWidget:OnGuestNeedSpike collects
+  alerts in `_G.spAlerts` (dev bridge; gone on reload).
+  Fixed by the user: new Beginner run Harebell Way (160, 7.5-21, Harebell Falls -> Basecamp). By noon the next game day
+  the hook had seen no bar alerts, only: night trails too dark on Hoss's Launch (10 guests) and Professor's Runway
+  (14), and Whirlwind Gulch too hard (9).
+- New game 2026-12-20 ~23:20: Lights and Snow (blowers) keys failed with "build one Tower Light by hand first".
+  `lights.validator` now falls back to any placed building's ValidationComponent (six building types gave identical
+  ground and slope). Loaded ~23:35; `lights plan 16` and `blowers plan 16` answer in the new game. Lights then placed
+  fine (Chairlift Chatter, 16). Snow then failed "snowblower class not found": a new game hadn't loaded
+  BP_Snowblower_C (same path as before). New `game.class(path)` loads it with UE4SS `LoadAsset(path)` when
+  StaticFindObject misses; lights and blowers place use it. User confirmed snow placing works.
 - **Crashes 2026-12-20 (CL10036), same signature `PCallStackHash 9BAB39AA...`**: 15:47:10 (18 s after launch) and
   15:57:26 (just after a SkiPanel reload while Harebell Creek's trail panel was open; the Demolish key had only
   previewed, no demolish ran). Symbolised with `UE4SS.pdb` + dbghelp (scratchpad `sym.ps1`): engine tick ->

@@ -172,9 +172,9 @@ function M.place(query)
     local plan = planFor(query)
     if #plan.sites == 0 then return "Nothing to place: " .. describe(plan) end
     local gs = StaticFindObject("/Script/Engine.Default__GameplayStatics")
-    local cls = StaticFindObject(M.CLASS)
+    local cls = game.class(M.CLASS)
     local pc = FindFirstOf("PlayerController")
-    if cls == nil or not cls:IsValid() then error("snowblower class not found") end
+    if cls == nil then error("snowblower class not found") end
     local copy = settingsFrom(plan)
     local om = game.get("ObstacleDataManager")
     local placed, failed, felled = 0, 0, 0

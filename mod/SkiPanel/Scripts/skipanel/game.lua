@@ -29,6 +29,19 @@ function M.require(className)
     return obj
 end
 
+-- A Blueprint class by its object path ("/Game/.../BP_X.BP_X_C"), loaded if the game hasn't loaded it yet.
+-- A new game loads a building's class only once one is built or its build menu is opened: seen live 2026-12-20,
+-- the snowblower class was missing until UE4SS LoadAsset(path) loaded it. Returns the class or nil.
+function M.class(path)
+    local cls = StaticFindObject(path)
+    if valid(cls) then return cls end
+    local ok, loaded = pcall(LoadAsset, path)
+    if ok and valid(loaded) then return loaded end
+    cls = StaticFindObject(path)
+    if valid(cls) then return cls end
+    return nil
+end
+
 -- Console variables (the game's own CVars, e.g. SkiResortSimulator.Guests.TargetOverride), through
 -- UKismetSystemLibrary. Reading verified live on CL9963 (2026-12-19); setting goes through
 -- ExecuteConsoleCommand, like typing "<name> <value>" in the Unreal console.
