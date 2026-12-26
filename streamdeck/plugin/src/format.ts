@@ -2,7 +2,7 @@
 // key; up to 4 lines).
 import type { GameState } from "./link.js";
 
-export const DISPLAYS = ["money", "level", "weather", "wind", "lights", "blowers", "trails", "snow", "guests", "tickets", "campaigns", "speed", "staff", "promote", "chairs", "demolish"] as const;
+export const DISPLAYS = ["money", "level", "weather", "temp", "wind", "lights", "blowers", "trails", "snow", "guests", "tickets", "campaigns", "speed", "staff", "promote", "chairs", "demolish"] as const;
 export type Display = (typeof DISPLAYS)[number];
 
 /**
@@ -66,6 +66,13 @@ export function title(display: Display, state: GameState | undefined): string {
 			if (!w) return "Weather\n?";
 			const held = w.heldF !== undefined ? (w.auto ? " snow" : " held") : "";
 			return `${w.name}\n${Math.round(w.tempF)}°F${held}\nnext ${w.nextChange.toFixed(1)}h`;
+		}
+		case "temp": {
+			// Sits between the Temp ▼ and Temp ▲ keys; its own press gives the temperature back to the game.
+			const w = state.weather;
+			if (!w) return "Temp\n?";
+			const held = w.heldF === undefined ? "not held" : w.auto ? "snow hold" : "held";
+			return `Temp\n${Math.round(w.tempF)}°F\n${held}`;
 		}
 		case "wind": {
 			const w = state.wind;

@@ -70,6 +70,11 @@ test("titles", () => {
 	expect(title("campaigns", base({ marketing: m }))).toBe("No ads\n2 ready");
 	expect(title("campaigns", base({ marketing: { ...m, running: 1, left: 3.46 } }))).toBe("1 ad on\n3.5h left");
 	expect(title("weather", base({ weather: { type: 2, name: "Snowing", tempC: -8, tempF: 17.6, nextChange: 3.21, heldF: 17.6, auto: true } }))).toBe("Snowing\n18°F snow\nnext 3.2h");
+	const sunny = { type: 0, name: "Sunny", tempC: 5, tempF: 41, nextChange: 2.5 };
+	expect(title("temp", base({ weather: sunny }))).toBe("Temp\n41°F\nnot held");
+	expect(title("temp", base({ weather: { ...sunny, tempF: 25, heldF: 25 } }))).toBe("Temp\n25°F\nheld");
+	expect(title("temp", base({ weather: { ...sunny, tempF: 17.6, heldF: 17.6, auto: true } }))).toBe("Temp\n18°F\nsnow hold");
+	expect(title("temp", base({}))).toBe("Temp\n?");
 });
 
 test("queues commands and settles them from state.json", async () => {

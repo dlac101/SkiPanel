@@ -153,6 +153,27 @@ function M.setTemperature(celsius, hold, untilHour)
         hold and " and held" or " (it drifts back over time)")
 end
 
+M.STEP_F = 5 -- the Temp up / down keys move along a 5 F grid
+M.MIN_F, M.MAX_F = -20, 60
+
+-- One step warmer (dir > 0) or colder on the grid, and holds it. Starts from the held temperature when one is
+-- held (an automatic snow hold becomes a plain one), else from the current temperature: 23 F goes up to 25 F or
+-- down to 20 F, then on in whole steps.
+function M.stepTemperature(dir, stepF)
+    stepF = tonumber(stepF) or M.STEP_F
+    if stepF <= 0 then error("the step must be above 0") end
+    local baseC = holdHandle ~= nil and heldCelsius or game.require("WeatherSubsystem"):GetBaseTemperature()
+    local f = baseC * 9 / 5 + 32
+    local target
+    if dir > 0 then
+        target = (math.floor(f / stepF + 1e-6) + 1) * stepF
+    else
+        target = (math.ceil(f / stepF - 1e-6) - 1) * stepF
+    end
+    target = math.max(M.MIN_F, math.min(M.MAX_F, target))
+    return M.setTemperature((target - 32) * 5 / 9, true)
+end
+
 -- After a reload: holds the remembered temperature again. Nil when none was held.
 function M.resume()
     local hold = S.hold

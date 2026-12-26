@@ -4,6 +4,23 @@
 Everything below is committed on `main` (not pushed) and loaded in the game (last reload 00:13, clean).
 The newest findings are appended at the end of this file, by date; this section is the summary.
 
+**Stream Deck layout redesign (2026-12-26; game not running, nothing pressed in game yet)**
+- Rules: page 1 "Mountain", page 2 "Business"; one subject per row, live readouts at the right-hand end in the
+  order of the row's groups; page key bottom-left on both pages; stepping keys as ▼ ▲ pairs. Map: README
+  "Stream Deck" (it replaces every key position given further down in this file).
+- Temperature: Hold 10°F / Hold 35°F / Temp normal are gone (and their toggle presets). New `sp temp up|down
+  [step F]` (`weather.stepTemperature`: 5 F grid, from the held or current temperature, -20..60 F, always held; an
+  automatic snow hold becomes a plain one) and live display `temp` ("Temp / 25°F / held|snow hold|not held").
+  Keys on page 1 row 1: Temp ▼ (`temp down`), Temp (display, press `temp off`), Temp ▲ (`temp up`).
+  Offline: scratchpad test 10 checks, `bun test`, tsc ok; plugin installed. **Needs a SkiPanel reload / game start
+  before the keys work; not tried in game.** Useful marks: snowblowers start below 28 F (-2.2 C), forced snow
+  holds 18 F. `config.lua` still binds Alt+F13 / Alt+F14 to the old 10 F / 35 F holds (keyboard fallback profile).
+- Powder day key deleted (dead). Demolish got a red icon (`streamdeck/icons/danger.svg`).
+- Keys that changed page were recreated (new ids); every id below for a key is stale. Read ids with
+  `layer_list_actions` when needed.
+- Backup of the old layout: profile "Ski-E-O (old layout)" (id `69b5e0c5-420a-452b-a9b4-e8ccb9795d95`, no
+  auto-switch); delete once the user is happy.
+
 **Loaded and verified in game this session**
 - Light model = what the game does (`lights.lua`): a Tower Light lights ~37 m, in a fan +-80 deg in front, nothing
   behind (fitted to 1470 guests' `bLitByFixture`); other lights round at 0.74 x EffectRadius (unmeasured).

@@ -99,9 +99,11 @@ local demolish = require("skipanel.features.demolish")
     commands.add("blizzard", "start a blizzard now: sp blizzard [hours=6]", function(args)
         return weather.setWeather(weather.TYPES.blizzard, tonumber(args[1]) or 6)
     end)
-    commands.add("temp", "sp temp <value>[F|C] [hold] | sp temp off", function(args)
+    commands.add("temp", "sp temp <value>[F|C] [hold] | sp temp up|down [step F=5] (held) | sp temp off", function(args)
         if args[1] == nil then return weather.status() end
-        if args[1]:lower() == "off" then return weather.releaseTemperature() end
+        local word = args[1]:lower()
+        if word == "off" then return weather.releaseTemperature() end
+        if word == "up" or word == "down" then return weather.stepTemperature(word == "up" and 1 or -1, args[2]) end
         local number, unit = args[1]:match("^(-?[%d%.]+)%s*([CcFf]?)$")
         number = tonumber(number)
         if number == nil then error("temperature like 20F or -5C") end

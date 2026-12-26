@@ -32,7 +32,11 @@ function run(command: string): [boolean, string] {
 			return [true, `Added $${args[0] ?? 100000}`];
 		case "temp":
 			if (args[0] === "off") delete game.weather.heldF;
-			else game.weather.heldF = game.weather.tempF = parseFloat(args[0]);
+			else if (args[0] === "up" || args[0] === "down") {
+				const f = Number(game.weather.heldF ?? game.weather.tempF);
+				const next = args[0] === "up" ? (Math.floor(f / 5 + 1e-6) + 1) * 5 : (Math.ceil(f / 5 - 1e-6) - 1) * 5;
+				game.weather.heldF = game.weather.tempF = Math.max(-20, Math.min(60, next));
+			} else game.weather.heldF = game.weather.tempF = parseFloat(args[0]);
 			return [true, `temp ${args.join(" ")}`];
 		case "speed":
 			if (args[0] === "off") delete game.speed.heldRate;

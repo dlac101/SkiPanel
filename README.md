@@ -17,7 +17,7 @@ See [docs/PLAN.md](docs/PLAN.md) for features, phases and decisions.
 | `tools/dev-link.ps1` | Links `mod/SkiPanel` into the game's `ue4ss\Mods` folder for development |
 | `tools/run-in-game.ps1` | Runs Lua in the running game through the dev bridge |
 | `tools/reload-skipanel.ps1` | Restarts only SkiPanel in the running game (dev bridge). Tweaks, the temperature hold and money freeze carry over (kept in `mod/SkiPanel/saved.lua`); a held speed does not |
-| `streamdeck/icons/` | Row background colours for the Stream Deck buttons (`*-on.svg`: a toggle that is on) |
+| `streamdeck/icons/` | Row background colours for the Stream Deck buttons (`*-on.svg`: a toggle that is on; `danger.svg`: the Demolish key) |
 | `streamdeck/plugin/` | The SkiPanel Stream Deck plugin (TypeScript, `@elgato/streamdeck`, built with Bun) |
 
 ## Install (development)
@@ -33,25 +33,32 @@ A **Ski-E-O** profile on the Stream Deck XL switches on by itself while the game
 **SkiPanel plugin** (`streamdeck/plugin`), which talks to SkiPanel through two small files in
 `%LOCALAPPDATA%\SkiPanel\link` (see `Scripts/skipanel/link.lua`): SkiPanel writes the resort's live values to
 `state.json` about once a second and runs the `sp` commands the plugin queues in `commands.txt` (only `sp` commands,
-never Lua). Keys work with the game in the background, and the last column shows live values.
+never Lua). Keys work with the game in the background.
 
-Page 1:
+The layout follows three rules: page 1 is the mountain and page 2 is the business; each row is one subject, with
+its live readouts at the right-hand end in the same order as the row's key groups; and the page key sits bottom-left
+on both pages. Keys you step with come as a ▼ ▲ pair, less on the left.
 
-| Row (colour) | Keys | Last column (live) |
+Page 1, "Mountain":
+
+| Row | Keys | Right-hand end (live) |
 | --- | --- | --- |
-| 1 (green) | +$100K, +$1M, Pay loans, +1000 XP, Level up, **Next page ▶** | Balance and loans; level and XP |
-| 2 (blue) | Sunny, Cloudy, Snow, Blizzard (6 game hours), Hold 10°F ⏻, Hold 35°F ⏻, Temp normal | Weather, °F, next change |
-| 3 (orange) | Open trails, Close trails, Mark groomed, Tireless staff ⏻, No breakdowns ⏻, Staff XP x10 ⏻, Staff rest x10 ⏻ | Trails open/closed/groomed |
-| 4 (purple) | Speed 20x (held) ⏻, Speed normal, Cheer guests, then in their group's colour: Freeze money ⏻ (green), Make snow, Free snow ⏻, Snow x10 ⏻ (blue) | Guests and happiness |
+| 1 Weather (blue) | Sunny, Cloudy, Snow, Blizzard (6 game hours each), then **Temp ▼**, **Temp** (live: °F and whether it's held; press gives the temperature back to the game), **Temp ▲** (each press holds the temperature one 5 °F step colder or warmer) | Weather, °F, next change |
+| 2 Snow and wind (blue) | Make snow, Free snow ⏻, Snow x10 ⏻, Calm winds ⏻ | Snowmaking; Wind (speed, lifts slowed by wind) |
+| 3 Trails (orange) | Open trails, Close trails, Mark groomed, Open at 7:30 (every trail's opening; closings untouched), Daylight trails ⏻ | Trails open/closed/groomed |
+| 4 Time, then whatever is selected in the game | **Next page ▶**, Speed 20x (held) ⏻, Speed normal (purple), then the keys that act on the trail or lift open in the game's panel: **Lights** (live: the trail and how lit it is; press lights it: free Tower Lights + trees cleared in front, can't be undone), **Snow** (blue; live: how much of the trail is inside snowblower cones; press places free snowblowers 10 m off the edge, aimed into the trail, and fells the trees between; can't be undone), **Chairs ▼** (that lift one step slower; from 5.3 s back to its own), **Chairs ▲** (live: the lift, its seconds per chair, * when SkiPanel changed it, and its wait; press: one step faster) | **Demolish** (red; live: the selected trail; press once to see what would go, the key then reads AGAIN with the seconds left and the Tower Lights (L) and snowblowers (B) that go with it; press again within 10 s to demolish; can't be undone) |
 
-Page 2 ("More"):
+Page 2, "Business":
 
-| Row (colour) | Keys | Last column (live) |
+| Row | Keys | Right-hand end (live) |
 | --- | --- | --- |
-| 1 (green) | Ticket max, Ticket normal, Almost level | Ticket price and demand |
-| 2 (blue) | Powder day ⏻ (does nothing: the game locks that setting; the key reports it), Calm winds ⏻, **Snow** (live: the selected trail and how much of it is inside snowblower cones; press places free snowblowers 10 m off the edge, aimed into the trail, and fells the trees between them and the trail; can't be undone); live Wind (speed, lifts slowed by wind) in the 7th column | Snowmaking |
-| 3 (orange) | Daylight trails ⏻, **Lights** (live: the selected trail and how lit it is; press lights it: free Tower Lights + trees cleared in front, can't be undone), Open at 7:30 (every trail's opening; closings untouched), then staff: Staff x2/bldg ⏻, **Promote** (live: staff ready for promotion; press promotes them all, happiness and repair traits first), **Chairs ▲** (live: the lift open in the game's panel, its seconds per chair, * when SkiPanel changed it, and its wait; press: that lift one step faster), **Chairs ▼** (that lift one step slower; from 5.3 s back to its own) | **Demolish** (live: the trail open in the game's trail panel; press once to see what would go, the key then reads AGAIN with the seconds left and the Tower Lights (L) and snowblowers (B) that go with it; press again within 10 s to demolish; can't be undone) |
-| 4 (purple) | **◀ Previous page**, More guests ⏻ (season guest demand x2), Powder Chasers, VIP ads (each launches that campaign free), Après Party (free, any season: borrows an idle campaign slot when the season has no party), Ads +24h | Campaigns running |
+| 1 Money and tickets (green) | +$100K, +$1M, Pay loans, Freeze money ⏻, then Ticket max, Ticket normal | Balance and loans; ticket price and demand |
+| 2 Guests and reputation | Cheer guests, More guests ⏻ (season guest demand x2), Snow report ⏻ (guest demand from conditions, not the month), then (green) +1000 XP, Almost level, Level up | Guests and happiness; level and XP |
+| 3 Staff (orange) | Tireless staff ⏻, No breakdowns ⏻, Staff XP x10 ⏻, Staff rest x10 ⏻, Staff x2/bldg ⏻, **Promote** (live: staff ready for promotion; press promotes them all, happiness and repair traits first) | |
+| 4 Marketing (purple) | **◀ Previous page**, Powder Chasers, VIP ads (each launches that campaign free), Après Party (free, any season: borrows an idle campaign slot when the season has no party), Ads +24h | Campaigns running |
+
+The layout before the 2026-12-26 redesign is kept as the profile **Ski-E-O (old layout)** (not auto-switching);
+delete it once the new one has settled. The Powder day key is gone: the game locks that setting.
 
 ⏻ = toggle: the key gets a coloured frame and a white dot while that is on in the game, and a press turns it off again.
 A key flashes a tick when SkiPanel ran the command and a warning triangle when it failed or the game isn't running.
@@ -59,7 +66,7 @@ Live keys say "SkiPanel offline" when the game (or SkiPanel) isn't running and "
 
 The plugin has three key types, set up in each key's settings: **SkiPanel command** (any `sp` command, e.g.
 `money 100000`), **SkiPanel live value** (pick what to show, optionally a command on press) and **SkiPanel toggle**
-(presets, or "On while" + on/off commands, e.g. `weather.heldF=10`, `temp 10F hold`, `temp off`).
+(presets, or "On while" + on/off commands, e.g. `staff.xpFactor>1`, `staff xp 10`, `staff xp 1`).
 
 Fallback: the keyboard version of the profile is kept as **Ski-E-O (keys)** (not auto-switching). Its keys send
 Ctrl/Shift/Alt + F13–F22, which SkiPanel still binds (`hotkeys` in `config.lua`); they only work while the game has
@@ -85,7 +92,7 @@ logs: `%APPDATA%\Elgato\StreamDeck\Plugins\com.dlac101.skipanel.sdPlugin\logs`. 
 | **Shift+Insert** / `sp payloans` | Pay off every loan; SkiPanel adds the money first, so it's free | Calls yes, command no |
 | `sp xp <n>` / `sp levelup` / `sp almostlevel` | Reputation XP, next level, or 1 XP short of it | Calls yes, command no |
 | `sp weather <sunny\|cloudy\|snow\|blizzard> [hours]`, `sp blizzard [hours]` | Change the weather now, for N game hours (default 6). Snow and blizzard also hold 18 °F or colder until they end, so they don't fall as rain | Calls yes, command no |
-| `sp temp <20F\|-5C> [hold]`, `sp temp off` | Set the temperature, optionally holding it | Yes |
+| `sp temp <20F\|-5C> [hold]`, `sp temp up\|down [step]`, `sp temp off` | Set the temperature, optionally holding it; up / down hold it one step (5 °F) warmer or colder on a 5 °F grid, from the held or current temperature, between -20 and 60 °F; off gives it back to the game | Set, hold, off yes; up / down offline only |
 | `sp trails <open\|close\|groom\|ungroom>` | All trails at once (bowls can't be groomed) | Open/close/flag yes |
 | `sp lights [trail]` | How much of each trail lies in a light zone (Tower Lights, lamp posts, rope lights), least lit first | Yes (read-only) |
 | `sp lights plan <trail>` | Where free Tower Lights would go to light a trail fully, without placing: count, lit share before/after, each site | Yes (read-only) |
