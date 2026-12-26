@@ -1,4 +1,58 @@
-# Handoff (closed 2026-12-20 ~00:15: everything committed and loaded; read "Latest state" first)
+# Handoff (closed 2026-12-26: layout redesign, temp up/down and the guide are committed; next session = the in-game GUI panel)
+
+## Next session: in-game GUI panel (requested 2026-12-26; nothing built, nothing planned in detail)
+**What the user asked for:** "a GUI for this mod, so that users without a StreamDeck can use the functions too", to be
+planned and executed in a new session. This reverses the 2026-12-19 choice of no in-game panel (`docs/PLAN.md`
+"Controls"); the Stream Deck stays, the panel is a second way in. Update PLAN.md when the plan is agreed.
+
+**Ask the user first (not decided):**
+- Who the "users" are. Until now SkiPanel was personal and unpublished; "users without a StreamDeck" suggests sharing
+  it. That decides packaging (install without `tools\dev-link.ps1`, the dev bridge off, `confirm_before_cheats`,
+  whether SkiPanel sets the game's modded flag: PLAN.md's open achievements question).
+- How it is built: runtime UMG from Lua as in MobsPanel (the user's earlier preference; its shared `ModMenu` library
+  isn't in that repo and wasn't readable from this account), UE4SS's own ImGui window, or a cooked widget from the
+  game's Modkit. Compare them before choosing; none has been tried in this game.
+- Whether the panel shows live values and toggle states (the Stream Deck does), the open/close key (avoid F8: the
+  game's "Report a bug"), and whether it may cover part of the screen (the reason it was dropped in 2026-12-19).
+
+**What is already there to build on:**
+- Every function is an `sp` command in `Scripts/main.lua`, registered in `skipanel/commands.lua`;
+  `commands.run(name, args, reply)` runs one on the game thread and returns ok. The panel should call that, like
+  the hotkeys and the Stream Deck link do, never the feature modules' internals.
+- Live values: each feature has a `state()` function; `main.lua` hands them to `link.lua` as named groups (money,
+  progress, weather, wind, trails, snow, guests, marketing, speed, staff, lights, blowers, lifts, demolish,
+  snowreport). The panel can read the same functions directly; the JSON shapes are typed in
+  `streamdeck/plugin/src/link.ts` (`GameState`), and `src/format.ts` shows how each readout is worded.
+- **The function list:** `docs/guide.html`, the `F` array at the top of its script: one entry per function with
+  name, group, kind (button / toggle / live / livepress), command or on + off commands, description, cautions,
+  keyboard fallback, deck position and a proposed panel control shape (button, switch, readout, ▼ / ▲ stepper,
+  danger). `GROUPS` is a proposed panel grouping (10 sections). Both are a proposal from the guide session, not a
+  decision. When the panel exists: set `PANEL_BUILT = true` (drops the "not built yet" banner), fix the panel
+  view to match the real panel, and keep the two versions in one file as the user asked.
+- Toggles follow the game, not the press: on the deck a watch expression decides "on" (e.g. `staff.xpFactor>1`,
+  listed per key in `ui/toggle.html` presets). Do the same in the panel, so a reload or a console command can't
+  leave a switch wrong.
+- Selection-based functions (Lights, Snow, Chairs ▼ ▲, Demolish) act on the trail open in the game's trail panel
+  (`lights.selectedTrailName()`) or the lift in `ULiftControlPanelWidget.ManagedLift`; a panel must not steal that
+  selection or cover those game panels. Demolish needs two steps (`demolish.state` armed for 10 s, or `sp demolish
+  <trail>` then `confirm` within 120 s): keep a confirmation in the panel.
+- Rules that still hold: game-thread timers only (`LoopInGameThreadWithDelay`; `LoopAsync` crashed the game on
+  2026-12-21), never read items of arrays returned by UFunctions, every startup step in its own `pcall`, never
+  change game speed unasked, ask before live tests that noticeably change the resort.
+
+**Loose ends from 2026-12-26 (small, any session):**
+- Temp ▼ / Temp / Temp ▲ have not been pressed in game (the game wasn't running; they need a game start or a
+  SkiPanel reload). Check: steps of 5 F, the middle key's "held / snow hold / not held", release.
+- `config.lua` still binds Alt+F13 / Alt+F14 to `temp 10F hold` / `temp 35F hold` (keyboard fallback profile
+  "Ski-E-O (keys)" has matching titles). Change both to `temp down` / `temp up` or leave; the user wasn't asked.
+- Profile "Ski-E-O (old layout)" is the pre-redesign backup: delete it once the user is happy with the new layout.
+- The user hasn't said whether the new layout feels right on the physical deck (icons and colours unseen by me).
+- Uncommitted and not from the 2026-12-26 session: the snow report feature (`features/snowreport.lua`, its lines
+  in `main.lua`, `link.ts`, `link.test.ts`, `toggle.html`), changes in `guests.lua` and `marketing.lua`, and the
+  hiring / crash notes further down this file. Its key is on the deck (page 2 row 2) and it was on in game on
+  2026-12-26. Ask the user before committing or changing them.
+- Offline Lua tests: the old scratchpad's wasmoon folder is gone (its `luascripts\test-*.ts` are still there).
+  `bun add wasmoon` in a scratch folder brings it back; the temp test used it that way.
 
 ## Latest state (session closed 2026-12-20, about 00:15 real time)
 Everything below is committed on `main` (not pushed) and loaded in the game (last reload 00:13, clean).
