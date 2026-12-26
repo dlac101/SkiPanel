@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SkiPanel guide</title>
+<script>
+// Set before the page draws, so it never flashes the wrong theme. The choice is remembered where the browser allows.
+(() => {
+	let saved = null;
+	try { saved = localStorage.getItem("skipanel-guide-theme"); } catch {}
+	document.documentElement.dataset.theme = saved === "dark" || saved === "light" ? saved : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+})();
+</script>
+<style>
+:root {
+	--bg: #f4f5f7; --card: #ffffff; --text: #1b1f24; --soft: #5b6570; --line: #d9dde2; --accent: #1f6fb5;
+	--code-bg: #eef1f4; --warn-bg: #fdf1dc; --warn-text: #6b4706; --deck: #15181c;
+}
+:root[data-theme="dark"] { --bg: #14171a; --card: #1d2125; --text: #e8ebee; --soft: #9aa4ae; --line: #323840; --accent: #6db3ec;
+	--code-bg: #262b31; --warn-bg: #3a2c10; --warn-text: #f3cf8a; --deck: #0c0e10; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 "Segoe UI", system-ui, sans-serif; }
+header { padding: 20px 24px 12px; max-width: 1180px; margin: 0 auto; }
+h1 { font-size: 22px; margin: 0 0 4px; font-weight: 600; }
+h2 { font-size: 15px; margin: 0 0 10px; font-weight: 600; }
+p { margin: 0 0 10px; }
+.sub { color: var(--soft); margin: 0 0 14px; }
+.bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--card); }
+.seg button { border: 0; background: none; color: var(--soft); padding: 7px 14px; font: inherit; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+:root[data-theme="dark"] .seg button[aria-pressed="true"] { color: #0c0e10; }
+#theme { margin-left: auto; order: 2; }
+input[type=search] { flex: 1; min-width: 180px; max-width: 320px; order: 0; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px;
+	background: var(--card); color: var(--text); font: inherit; }
+main { max-width: 1180px; margin: 0 auto; padding: 8px 24px 40px; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
+@media (max-width: 900px) { main { grid-template-columns: minmax(0, 1fr); } }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+.note { background: var(--warn-bg); color: var(--warn-text); border-radius: 8px; padding: 8px 12px; margin: 0 0 14px; font-size: 14px; }
+.deck { background: var(--deck); border-radius: 14px; padding: 14px; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; }
+.key { aspect-ratio: 1; border-radius: 9px; border: 2px solid transparent; color: #fff; font: 600 11px/1.25 "Segoe UI", system-ui, sans-serif;
+	white-space: pre-line; display: flex; align-items: center; justify-content: center; text-align: center; padding: 2px 2px 8px;
+	cursor: pointer; position: relative; overflow: hidden; text-shadow: 0 0 3px #000; min-width: 0; }
+.key::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 8%; background: var(--bar); }
+.key.empty { background: #1e2227; cursor: default; }
+.key.empty::after { display: none; }
+.key.on { border-color: var(--bar); }
+.key.on::before { content: ""; position: absolute; top: 6%; right: 6%; width: 12%; aspect-ratio: 1; border-radius: 50%; background: #fff; }
+.key:focus-visible, .ctl:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.key.sel { border-color: #fff; }
+.key.dim, .ctl.dim { opacity: .22; }
+.green { background: #1e5631; --bar: #4caf50; } .blue { background: #163a5f; --bar: #4fa3e0; }
+.orange { background: #5a3410; --bar: #f0a030; } .purple { background: #3d1f5c; --bar: #b07ce0; }
+.red { background: #5c1a1a; --bar: #e04f4f; } .nav { background: #2b3036; --bar: #8a949e; }
+.rows { display: grid; grid-template-columns: 1fr; gap: 4px; margin: 10px 0 0; color: var(--soft); font-size: 13px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; color: var(--soft); font-size: 13px; margin-top: 12px; }
+.section { border-top: 1px solid var(--line); padding: 14px 0 6px; }
+.section:first-of-type { border-top: 0; padding-top: 0; }
+.section h3 { margin: 0 0 8px; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--bar); display: inline-block; }
+.ctls { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; }
+.ctl { border: 1px solid var(--line); background: var(--bg); color: var(--text); border-radius: 8px; padding: 7px 11px; font: inherit; cursor: pointer;
+	display: inline-flex; align-items: center; gap: 8px; }
+.ctl.sel { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.ctl.read { border-style: dashed; color: var(--soft); }
+.ctl.danger { border-color: #c0392b; color: #c0392b; }
+.sw { width: 28px; height: 16px; border-radius: 8px; background: var(--line); position: relative; flex: none; }
+.sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--card); }
+.step { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.step .ctl { border: 0; border-radius: 0; }
+.step .ctl + .ctl { border-left: 1px solid var(--line); }
+#detail { position: sticky; top: 16px; }
+.kind { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--code-bg); color: var(--soft); margin: 0 6px 8px 0; }
+dl { margin: 12px 0 0; }
+dt { font-size: 12px; color: var(--soft); text-transform: none; margin-top: 10px; }
+dd { margin: 2px 0 0; }
+code { background: var(--code-bg); border-radius: 5px; padding: 1px 6px; font: 13px Consolas, monospace; }
+.pair { display: flex; gap: 8px; margin-top: 6px; }
+.pair .key { width: 72px; cursor: default; }
+.caution { background: var(--warn-bg); color: var(--warn-text); border-radius: 8px; padding: 6px 10px; }
+footer { max-width: 1180px; margin: 0 auto; padding: 0 24px 40px; color: var(--soft); font-size: 13px; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+	<h1>SkiPanel guide</h1>
+	<p class="sub">What every SkiPanel function does. Pick how you control it, then click a key or control.</p>
+	<div class="bar">
+		<div class="seg" role="group" aria-label="Guide version">
+			<button id="v-deck" aria-pressed="true">Stream Deck</button>
+			<button id="v-panel" aria-pressed="false">In-game panel</button>
+		</div>
+		<div class="seg" id="pages" role="group" aria-label="Stream Deck page">
+			<button data-page="0" aria-pressed="true">Page 1: Mountain</button>
+			<button data-page="1" aria-pressed="false">Page 2: Business</button>
+		</div>
+		<div class="seg" id="theme" role="group" aria-label="Colour theme">
+			<button data-theme-set="light">Light</button>
+			<button data-theme-set="dark">Dark</button>
+		</div>
+		<input type="search" id="q" placeholder="Search, e.g. snow, staff, loans" aria-label="Search functions">
+	</div>
+</header>
+<main>
+	<div class="card" id="view"></div>
+	<aside class="card" id="detail" aria-live="polite"></aside>
+</main>
+<footer>
+	Every function is also a console command: open the game console with <code>~</code> and type the <code>sp</code> command shown.
+	Keys and controls only work while a resort is loaded.
+</footer>
+<script>
+// One list of functions drives both versions of the guide. Each entry:
+//   id, name, group (section in the panel version), kind: button | toggle | live | livepress | nav,
+//   cmd (button / livepress) or on + off (toggle), does, shows (live keys: what the readout says), caution,
+//   hotkey (keyboard fallback, game focused), deck: [page, row, col, colour, title on the key], sample (live example),
+//   panelCmd (console commands to show in the panel version when they differ from the key's), deckNote / panelNote,
+//   panel: control shape in the panel version: button | switch | readout | step-down | step-mid | step-up | danger.
+// The in-game panel does not exist yet: PANEL_BUILT turns the "planned" notes off once it does, and group / panel
+// are the only fields that version reads for layout.
+const PANEL_BUILT = false;
+const GROUPS = [
+	["weather", "Weather and temperature", "blue"], ["snow", "Snowmaking and wind", "blue"], ["trails", "Trails", "orange"],
+	["selected", "The selected trail or lift", "orange"], ["time", "Game speed", "purple"], ["money", "Money and tickets", "green"],
+	["guests", "Guests", "purple"], ["level", "Reputation level", "green"], ["staff", "Staff", "orange"], ["ads", "Marketing", "purple"],
+];
+const WEATHER = (w, extra = "") => `Changes the weather to ${w} at once and keeps it for about 6 game hours; after that the game's own forecast carries on.${extra}`;
+const SNOWHOLD = " While it lasts, SkiPanel also holds the temperature at 18°F or colder so it falls as snow, not rain.";
+const SELECT_TRAIL = "Works on the trail open in the game's trail panel: click a trail first.";
+const SESSION = "Lasts until you quit the game; it is not written into your save.";
+const SAVE = "Writes into your save, the same way the game's own panels do.";
+const F = [
+	// Page 1: Mountain
+	{ id: "sunny", name: "Sunny", group: "weather", kind: "button", cmd: "weather sunny 6", does: WEATHER("sunny"), hotkey: "Ctrl+F19", deck: [0, 0, 0, "blue", "Sunny"], panel: "button" },
+	{ id: "cloudy", name: "Cloudy", group: "weather", kind: "button", cmd: "weather cloudy 6", does: WEATHER("cloudy"), hotkey: "Ctrl+F20", deck: [0, 0, 1, "blue", "Cloudy"], panel: "button" },
+	{ id: "snowing", name: "Snow", group: "weather", kind: "button", cmd: "weather snow 6", does: WEATHER("snow", SNOWHOLD), hotkey: "Ctrl+F21", deck: [0, 0, 2, "blue", "Snow"], panel: "button" },
+	{ id: "blizzard", name: "Blizzard", group: "weather", kind: "button", cmd: "blizzard 6", does: WEATHER("a blizzard", SNOWHOLD) + " Lifts may go on wind hold during a blizzard.", hotkey: "Ctrl+F22", deck: [0, 0, 3, "blue", "Blizzard"], panel: "button" },
+	{ id: "tempdown", name: "Temp ▼ (colder)", group: "weather", kind: "button", cmd: "temp down", does: "Holds the temperature one 5°F step colder. It starts from the current temperature (23°F goes to 20°F) or, if one is already held, from that, and never goes below -20°F. The game drifts the temperature back by itself, so SkiPanel keeps re-applying it until you release it.", caution: "Useful marks: snowblowers only run below 28°F, and snow falls as rain when it is warm.", deck: [0, 0, 4, "blue", "Temp ▼\ncolder"], panel: "step-down" },
+	{ id: "temp", name: "Temp (readout and release)", group: "weather", kind: "livepress", cmd: "temp off", does: "Shows the temperature. Pressing it releases a held temperature, so the game's own weather takes over again.", shows: "The temperature in °F and one of: held (you set it), snow hold (SkiPanel is keeping forced snow cold), not held.", hotkey: "Shift+F13", deck: [0, 0, 5, "blue", "Temp\n25°F\nheld"], sample: true, panel: "step-mid" },
+	{ id: "tempup", name: "Temp ▲ (warmer)", group: "weather", kind: "button", cmd: "temp up", does: "Holds the temperature one 5°F step warmer, up to 60°F. Works like Temp ▼.", caution: "Above freezing, forced snow turns to rain and snowblowers stop.", deck: [0, 0, 6, "blue", "Temp ▲\nwarmer"], panel: "step-up" },
+	{ id: "weather", name: "Weather", group: "weather", kind: "live", shows: "The weather now, the temperature (with held or snow when SkiPanel is holding it) and the game hours until the next change.", does: "A readout only; pressing it does nothing.", deck: [0, 0, 7, "blue", "Sunny\n41°F\nnext 2.5h"], sample: true, panel: "readout" },
+
+	{ id: "makesnow", name: "Make snow", group: "snow", kind: "button", cmd: "snow start", does: "Starts every snowblower now, without waiting for their automation.", caution: "Snowblowers need cold weather: by default they only run below 28°F. Use Temp ▼ first if it is too warm.", deck: [0, 1, 0, "blue", "Make\nsnow"], panel: "button" },
+	{ id: "freesnow", name: "Free snow", group: "snow", kind: "toggle", on: "snow free on", off: "snow free off", does: "Snowmaking costs nothing while this is on.", caution: SESSION, deck: [0, 1, 1, "blue", "Free\nsnow"], panel: "switch" },
+	{ id: "snowx10", name: "Snow x10", group: "snow", kind: "toggle", on: "snow boost 10", off: "snow boost off", does: "Every snowblower makes ten times the snow while this is on.", caution: SESSION, deck: [0, 1, 2, "blue", "Snow\nx10"], panel: "switch" },
+	{ id: "calm", name: "Calm winds", group: "snow", kind: "toggle", on: "wind calm on", off: "wind calm off", does: "Caps the wind in the forecast at 10 mph, so lifts stop slowing down or closing for wind. The live wind eases down over a game hour or two. Off puts the forecast's own wind back.", caution: SAVE, deck: [0, 1, 3, "blue", "Calm\nwinds"], panel: "switch" },
+	{ id: "snowmaking", name: "Snowmaking", group: "snow", kind: "live", shows: "How many snowblowers are blowing out of how many you have, plus free and x10 when those are on.", does: "A readout only.", deck: [0, 1, 6, "blue", "12/16\nblowing\nfree x10"], sample: true, panel: "readout" },
+	{ id: "wind", name: "Wind", group: "snow", kind: "live", shows: "The wind speed and how many lifts are slowed by wind, or the cap while Calm winds is on.", does: "A readout only.", deck: [0, 1, 7, "blue", "Wind\n25 mph\n3 lifts slowed"], sample: true, panel: "readout" },
+
+	{ id: "open", name: "Open trails", group: "trails", kind: "button", cmd: "trails open", does: "Opens every trail at once.", hotkey: "Shift+F14", deck: [0, 2, 0, "orange", "Open\ntrails"], panel: "button" },
+	{ id: "close", name: "Close trails", group: "trails", kind: "button", cmd: "trails close", does: "Closes every trail at once.", hotkey: "Shift+F15", deck: [0, 2, 1, "orange", "Close\ntrails"], panel: "button" },
+	{ id: "groom", name: "Mark groomed", group: "trails", kind: "button", cmd: "trails groom", does: "Marks every trail as groomed. Bowls can't be groomed.", caution: "This sets the groomed flag only: the game doesn't let a mod groom the snow itself.", hotkey: "Shift+F16", deck: [0, 2, 2, "orange", "Mark\ngroomed"], panel: "button" },
+	{ id: "opening", name: "Open at 7:30", group: "trails", kind: "button", cmd: "trails opening 7:30", does: "Sets every trail's opening time to 7:30. Closing times stay as they are, and trails that close by then are left alone. From the console any time works, in half-hour steps.", caution: SAVE, deck: [0, 2, 3, "orange", "Open at\n7:30"], panel: "button" },
+	{ id: "daylight", name: "Daylight trails", group: "trails", kind: "toggle", on: "trails daylight on", off: "trails daylight off", does: "Trails that aren't lit (under 80% in light and no night skiing) only open between sunrise and sunset, following the season, so guests stop complaining that trails are too dark. Off gives every trail its own hours back.", caution: SAVE, deck: [0, 2, 4, "orange", "Daylight\ntrails"], panel: "switch" },
+	{ id: "trails", name: "Trails", group: "trails", kind: "live", shows: "Trails open, closed and groomed, and daylight while Daylight trails is on.", does: "A readout only.", deck: [0, 2, 7, "orange", "29 open\n2 closed\n5 groomed"], sample: true, panel: "readout" },
+
+	{ id: "next", name: "Next page", kind: "nav", does: "Shows page 2 (Business).", deck: [0, 3, 0, "nav", "Page 2\n▶"] },
+	{ id: "speed20", name: "Speed 20x", group: "time", kind: "toggle", on: "speed 20 hold", off: "speed off", does: "Runs the game at 20 times speed, far beyond the game's own presets, and keeps it there (except while paused) until you switch it off.", caution: "A held speed is dropped when SkiPanel reloads.", hotkey: "Shift+F21", deck: [0, 3, 1, "purple", "Speed\n20x"], panel: "switch" },
+	{ id: "speednormal", name: "Speed normal", group: "time", kind: "button", cmd: "speed off", does: "Releases a held speed and goes back to normal.", hotkey: "Shift+F22", deck: [0, 3, 2, "purple", "Speed\nnormal"], panel: "button" },
+	{ id: "lights", name: "Lights", group: "selected", kind: "livepress", cmd: "lights place selected", shows: "The selected trail and how much of it is lit, or \"select a trail\".", does: "Lights the selected trail: places free Tower Lights along its edges, facing the trail, and clears the trees in front of them. Once the trail is lit enough, its closing time moves to your usual night close (never earlier). " + SELECT_TRAIL, caution: "Can't be undone: lights and felled trees stay. Placing many lights can freeze the game for a few seconds. If two trails share a name the key says so: rename one.", deck: [0, 3, 3, "orange", "Lights\nFrosty\nLane\n76%"], sample: true, panel: "button" },
+	{ id: "blowers", name: "Snow (snowblowers)", group: "selected", kind: "livepress", cmd: "blowers place selected", shows: "The selected trail and how much of it is inside snowblower cones.", does: "Places free snowblowers along the selected trail, 10 m off its edge and aimed into it, with the settings of the blowers already on that trail, and fells the trees between them and the trail. " + SELECT_TRAIL, caution: "Can't be undone: snowblowers and felled trees stay.", deck: [0, 3, 4, "blue", "Snow\nHome\nFree\n62%"], sample: true, panel: "button" },
+	{ id: "chairsdown", name: "Chairs ▼ (slower)", group: "selected", kind: "button", cmd: "lifts slower selected", does: "Puts fewer chairs on the selected chairlift: one step back along 3.0, 3.5, 4.0, 4.5, 5.3 seconds per chair, and from 5.3 back to the lift's own interval. Works on the lift open in the game's lift panel.", deck: [0, 3, 5, "orange", "Chairs ▼\nslower"], panel: "step-down" },
+	{ id: "chairsup", name: "Chairs ▲ (faster)", group: "selected", kind: "livepress", cmd: "lifts faster selected", shows: "The selected lift, its seconds per chair (* when SkiPanel changed it) and how long guests wait in its line.", does: "Puts more chairs on the selected chairlift's cable, so it carries more skiers: one step along 5.3, 4.5, 4.0, 3.5, 3.0 seconds per chair. A fixed quad at 5.3 s carried about 58% more riders. Kept across save loads.", caution: "Only 5.3 s has been tried in game; tighter steps may bunch chairs at the terminals.", deck: [0, 3, 6, "orange", "Chairs ▲\nNova\nChair\n5.3s*"], sample: true, panel: "step-up" },
+	{ id: "demolish", name: "Demolish", group: "selected", kind: "livepress", cmd: "demolish press", shows: "The selected trail. After the first press: AGAIN, the seconds left, and how many Tower Lights (L) and snowblowers (B) would go with it.", does: "Demolishes the selected trail and removes the Tower Lights and snowblowers that reach only that trail. Gear that also reaches another trail stays, and so do lamp posts, rope lights and buildings. No refund. " + SELECT_TRAIL, caution: "Can't be undone except by loading an earlier save. It doesn't check routes: guests may lose their way down.", deckNote: "Press once to see what would go, then press again within 10 seconds to demolish.", panelCmd: ["demolish selected", "demolish selected confirm"], panelNote: "The first command only says what would go; the second, within 2 minutes, demolishes.", deck: [0, 3, 7, "red", "Demolish\nMellow\nLane"], sample: true, panel: "danger" },
+
+	// Page 2: Business
+	{ id: "m100k", name: "+$100K", group: "money", kind: "button", cmd: "money 100000", does: "Adds $100,000 to your balance.", hotkey: "Ctrl+F13 or Ctrl+Insert", deck: [1, 0, 0, "green", "+$100K"], panel: "button" },
+	{ id: "m1m", name: "+$1M", group: "money", kind: "button", cmd: "money 1000000", does: "Adds $1,000,000 to your balance.", hotkey: "Ctrl+F14", deck: [1, 0, 1, "green", "+$1M"], panel: "button" },
+	{ id: "payloans", name: "Pay loans", group: "money", kind: "button", cmd: "payloans", does: "Pays off every loan. SkiPanel adds the money first, so it costs you nothing.", hotkey: "Ctrl+F15 or Shift+Insert", deck: [1, 0, 2, "green", "Pay\nloans"], panel: "button" },
+	{ id: "freeze", name: "Freeze money", group: "money", kind: "toggle", on: "money freeze on", off: "money freeze off", does: "Your balance never goes down: whatever you spend is refunded within a second. Income still counts.", caution: SESSION, deck: [1, 0, 3, "green", "Freeze\nmoney"], panel: "switch" },
+	{ id: "ticketmax", name: "Ticket max", group: "money", kind: "button", cmd: "tickets max", does: "Sets the day ticket to the highest price the game allows. Demand drops at that price.", deck: [1, 0, 4, "green", "Ticket\nmax"], panel: "button" },
+	{ id: "ticketnormal", name: "Ticket normal", group: "money", kind: "button", cmd: "tickets neutral", does: "Sets the day ticket to the highest price that costs you no demand.", deck: [1, 0, 5, "green", "Ticket\nnormal"], panel: "button" },
+	{ id: "balance", name: "Balance and loans", group: "money", kind: "live", shows: "Your balance and your loans (how many and how much), or frozen while Freeze money is on.", does: "A readout only.", deck: [1, 0, 6, "green", "$1.25M\n2 loans\n$40K"], sample: true, panel: "readout" },
+	{ id: "tickets", name: "Ticket price and demand", group: "money", kind: "live", shows: "The day ticket price and the demand it gives (100% = no guests lost to price).", does: "A readout only.", deck: [1, 0, 7, "green", "$180\ndemand\n62%"], sample: true, panel: "readout" },
+
+	{ id: "cheer", name: "Cheer guests", group: "guests", kind: "button", cmd: "guests cheer", does: "Cheers up every guest on the mountain right now. New arrivals aren't affected.", hotkey: "Alt+F15", deck: [1, 1, 0, "purple", "Cheer\nguests"], panel: "button" },
+	{ id: "moreguests", name: "More guests", group: "guests", kind: "toggle", on: "guests more", off: "guests more off", does: "Doubles guest demand for every month of the season, which raises each day's guest target. Extra guests come with the next arrival wave. Off restores the game's values.", deck: [1, 1, 1, "purple", "More\nguests"], panel: "switch" },
+	{ id: "snowreport", name: "Snow report", group: "guests", kind: "toggle", on: "snowreport on", off: "snowreport off", does: "Guest demand follows conditions instead of the calendar month: how many lifts are open, how fresh the snow is, and today's weather and temperature (rain and slush lower it).", deck: [1, 1, 2, "purple", "Snow\nreport"], panel: "switch" },
+	{ id: "xp", name: "+1000 XP", group: "level", kind: "button", cmd: "xp 1000", does: "Adds 1,000 reputation XP.", hotkey: "Ctrl+F16", deck: [1, 1, 3, "green", "+1000\nXP"], panel: "button" },
+	{ id: "almost", name: "Almost level", group: "level", kind: "button", cmd: "almostlevel", does: "Sets your XP to 1 short of the next level, so the next thing you earn levels you up the normal way.", hotkey: "Ctrl+F18", deck: [1, 1, 4, "green", "Almost\nlevel"], panel: "button" },
+	{ id: "levelup", name: "Level up", group: "level", kind: "button", cmd: "levelup", does: "Takes your resort to the next reputation level.", hotkey: "Ctrl+F17", deck: [1, 1, 5, "green", "Level\nup"], panel: "button" },
+	{ id: "guests", name: "Guests", group: "guests", kind: "live", shows: "Guests on the mountain and how happy they are; x2 while More guests is on.", does: "A readout only.", deck: [1, 1, 6, "purple", "870\nguests\n77% happy"], sample: true, panel: "readout" },
+	{ id: "level", name: "Level and XP", group: "level", kind: "live", shows: "Your reputation level and XP toward the next one.", does: "A readout only.", deck: [1, 1, 7, "green", "Level 3\n1,200\n/ 2,000 XP"], sample: true, panel: "readout" },
+
+	{ id: "tireless", name: "Tireless staff", group: "staff", kind: "toggle", on: "staff tireless on", off: "staff tireless off", does: "Staff never run out of stamina.", caution: SESSION, hotkey: "Shift+F17 on, Shift+F18 off", deck: [1, 2, 0, "orange", "Tireless\nstaff"], panel: "switch" },
+	{ id: "nobreak", name: "No breakdowns", group: "staff", kind: "toggle", on: "staff nobreakdowns on", off: "staff nobreakdowns off", does: "Snowcats stop breaking down.", caution: SESSION, hotkey: "Shift+F19 (on)", deck: [1, 2, 1, "orange", "No\nbreakdowns"], panel: "switch" },
+	{ id: "staffxp", name: "Staff XP x10", group: "staff", kind: "toggle", on: "staff xp 10", off: "staff xp 1", does: "Staff earn experience ten times as fast, so promotions come sooner.", caution: SESSION, hotkey: "Shift+F20 (on)", deck: [1, 2, 2, "orange", "Staff\nXP x10"], panel: "switch" },
+	{ id: "staffrest", name: "Staff rest x10", group: "staff", kind: "toggle", on: "staff rest 10", off: "staff rest off", does: "Staff get their stamina back ten times as fast when they rest.", caution: SESSION, deck: [1, 2, 3, "orange", "Staff\nrest x10"], panel: "switch" },
+	{ id: "perbldg", name: "Staff x2 per building", group: "staff", kind: "toggle", on: "staff perbuilding 2", off: "staff perbuilding off", does: "Each building takes twice as many staff.", caution: SESSION, deck: [1, 2, 4, "orange", "Staff\nx2/bldg"], panel: "switch" },
+	{ id: "promote", name: "Promote", group: "staff", kind: "livepress", cmd: "staff promote", shows: "How many staff are ready for promotion.", does: "Promotes everyone who is ready, picking each one's trait for you: guest happiness and faster repairs first, stamina traits last.", deck: [1, 2, 5, "orange", "Promote\n2 ready"], sample: true, panel: "button" },
+
+	{ id: "prev", name: "Previous page", kind: "nav", does: "Shows page 1 (Mountain).", deck: [1, 3, 0, "nav", "◀\nPage 1"] },
+	{ id: "powder", name: "Powder Chasers", group: "ads", kind: "button", cmd: "campaign powder", does: "Launches the Powder Chasers marketing campaign for free, even if you already used it.", deck: [1, 3, 1, "purple", "Powder\nChasers"], panel: "button" },
+	{ id: "vip", name: "VIP ads", group: "ads", kind: "button", cmd: "campaign vip", does: "Launches the VIP Experience campaign for free, even if you already used it. It needs to be one of this season's campaigns.", deck: [1, 3, 2, "purple", "VIP\nads"], panel: "button" },
+	{ id: "apres", name: "Après Party", group: "ads", kind: "button", cmd: "campaign apres", does: "Throws an Après Party for free in any season: more guests and an après crowd for 8 game hours. When the season has no party of its own, SkiPanel borrows an idle campaign slot and gives it back afterwards.", deck: [1, 3, 3, "purple", "Après\nParty"], panel: "button" },
+	{ id: "extend", name: "Ads +24h", group: "ads", kind: "button", cmd: "campaign extend 24", does: "Adds 24 game hours to every campaign that is running.", deck: [1, 3, 4, "purple", "Ads\n+24h"], panel: "button" },
+	{ id: "campaigns", name: "Campaigns running", group: "ads", kind: "live", shows: "How many campaigns are running and the hours left, or how many are ready to launch.", does: "A readout only.", deck: [1, 3, 7, "purple", "1 ad on\n3.5h left"], sample: true, panel: "readout" },
+];
+const KIND = { button: "Button", toggle: "On / off", live: "Live readout", livepress: "Live readout you can press", nav: "Page key" };
+const ROWS = [["Weather and temperature", "Snowmaking and wind", "Trails", "Game speed, then the selected trail or lift"],
+	["Money and tickets", "Guests, then reputation level", "Staff", "Marketing"]];
+const $ = (s) => document.querySelector(s);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const state = { view: "deck", page: 0, sel: null, q: "" };
+const byId = Object.fromEntries(F.map((f) => [f.id, f]));
+const matches = (f) => !state.q || [f.name, f.does, f.shows, f.cmd, f.on, f.off, f.group].join(" ").toLowerCase().includes(state.q);
+
+function select(id) { state.sel = id; const f = byId[id]; if (state.view === "deck" && f.deck) state.page = f.deck[0]; render(); }
+
+function deckKey(f, mini) {
+	const k = el("button", `key ${f.deck[3]}`, f.deck[4]);
+	k.type = "button";
+	if (!mini) { k.onclick = () => select(f.id); k.setAttribute("aria-label", f.name); if (state.sel === f.id) k.classList.add("sel"); if (!matches(f)) k.classList.add("dim"); }
+	return k;
+}
+
+function renderDeck(view) {
+	view.append(el("h2", "", state.page === 0 ? "Page 1: Mountain" : "Page 2: Business"));
+	const grid = el("div", "deck");
+	for (let r = 0; r < 4; r++) for (let c = 0; c < 8; c++) {
+		const f = F.find((x) => x.deck && x.deck[0] === state.page && x.deck[1] === r && x.deck[2] === c);
+		grid.append(f ? deckKey(f) : el("div", "key empty"));
+	}
+	view.append(grid);
+	const rows = el("div", "rows");
+	ROWS[state.page].forEach((t, i) => rows.append(el("div", "", `Row ${i + 1}: ${t}`)));
+	view.append(rows);
+	const legend = el("div", "legend");
+	["Readouts sit at the right-hand end of each row and show example values here.",
+		"A key that is on gets a coloured frame and a white dot.",
+		"A key flashes a tick when SkiPanel ran it and a warning triangle when it failed.",
+		"Readouts say \"SkiPanel offline\" without the game and \"No resort loaded\" in the menus."].forEach((t) => legend.append(el("span", "", t)));
+	view.append(legend);
+}
+
+function panelCtl(f) {
+	const shape = f.panel;
+	const label = shape === "step-down" ? "▼" : shape === "step-up" ? "▲" : shape === "step-mid" ? "25°F held · release" : f.name;
+	const b = el("button", "ctl" + (shape === "readout" ? " read" : "") + (shape === "danger" ? " danger" : ""));
+	b.type = "button";
+	if (shape === "switch") b.append(el("span", "sw"));
+	b.append(el("span", "", shape === "readout" ? `${f.name}: ${f.deck[4].replace(/\n/g, " ")}` : label));
+	b.setAttribute("aria-label", f.name);
+	b.onclick = () => select(f.id);
+	if (state.sel === f.id) b.classList.add("sel");
+	if (!matches(f)) b.classList.add("dim");
+	return b;
+}
+
+function renderPanel(view) {
+	view.append(el("h2", "", "In-game panel"));
+	if (!PANEL_BUILT) view.append(el("p", "note", "The in-game panel isn't built yet. This is the planned grouping, so the look and the exact controls will change; what each function does will not. Until then, every function works from the game console."));
+	for (const [id, title, colour] of GROUPS) {
+		const fs = F.filter((f) => f.group === id);
+		const sec = el("div", "section");
+		const h = el("h3"); h.append(el("span", `dot ${colour}`), document.createTextNode(title));
+		sec.append(h);
+		const ctls = el("div", "ctls");
+		let step = null;
+		for (const f of fs) {
+			if (f.panel.startsWith("step")) {
+				if (!step) { step = el("div", "step"); ctls.append(step); }
+				const c = panelCtl(f);
+				if (f.id.startsWith("chairs")) c.lastChild.textContent = f.panel === "step-down" ? "Chairs ▼" : "Chairs ▲ · 5.3s";
+				step.append(c);
+			} else ctls.append(panelCtl(f));
+		}
+		sec.append(ctls);
+		view.append(sec);
+	}
+}
+
+function row(dl, term, node) { dl.append(el("dt", "", term)); const dd = el("dd"); typeof node === "string" ? (dd.textContent = node) : dd.append(node); dl.append(dd); }
+function codes(...cmds) { const s = el("span"); cmds.forEach((c, i) => { if (i) s.append(" / "); s.append(el("code", "", "sp " + c)); }); return s; }
+
+function renderDetail() {
+	const d = $("#detail"); d.textContent = "";
+	const f = byId[state.sel];
+	if (!f) { d.append(el("h2", "", "Pick a function"), el("p", "sub", "Click a key or a control to see what it does, the command behind it and anything to watch out for.")); return; }
+	const deck = state.view === "deck";
+	d.append(el("h2", "", f.name), el("span", "kind", KIND[f.kind]));
+	if (f.group) d.append(el("span", "kind", GROUPS.find((g) => g[0] === f.group)[1]));
+	d.append(el("p", "", f.does));
+	const dl = el("dl");
+	if (f.shows) row(dl, deck ? "The key shows" : "Shows", f.shows);
+	if (f.kind === "toggle") {
+		row(dl, "On / off", codes(f.on, f.off));
+		if (deck) { const p = el("div", "pair"); const a = deckKey(f, true), b = deckKey(f, true); b.classList.add("on"); a.tabIndex = b.tabIndex = -1; p.append(a, b); row(dl, "Off and on, as the key looks", p); row(dl, "Press", "Switches it on, or off again when it is on. The key follows the game, so it is right even after a reload."); }
+		else row(dl, "In the panel", "A switch that follows the game's real state.");
+	} else if (!deck && f.panelCmd) row(dl, "Commands", codes(...f.panelCmd));
+	else if (f.cmd) row(dl, deck && f.kind === "livepress" ? "Press runs" : "Command", codes(f.cmd));
+	if (deck && f.deckNote) row(dl, "How to press", f.deckNote);
+	if (!deck && f.panelNote) row(dl, "Without a Stream Deck", f.panelNote);
+	if (f.caution) { const c = el("div", "caution", f.caution); row(dl, "Good to know", c); }
+	if (deck && f.deck) row(dl, "Where", `Page ${f.deck[0] + 1}, row ${f.deck[1] + 1}, key ${f.deck[2] + 1}`);
+	if (f.hotkey) row(dl, "Keyboard (game in front)", f.hotkey);
+	if (f.kind === "nav") row(dl, "Note", "Stream Deck only: the panel has no pages.");
+	d.append(dl);
+}
+
+function render() {
+	const deck = state.view === "deck";
+	$("#v-deck").setAttribute("aria-pressed", deck); $("#v-panel").setAttribute("aria-pressed", !deck);
+	$("#pages").hidden = !deck;
+	document.querySelectorAll("#pages button").forEach((b) => b.setAttribute("aria-pressed", Number(b.dataset.page) === state.page));
+	const view = $("#view"); view.textContent = "";
+	deck ? renderDeck(view) : renderPanel(view);
+	renderDetail();
+}
+
+$("#v-deck").onclick = () => { state.view = "deck"; const f = byId[state.sel]; if (f?.deck) state.page = f.deck[0]; render(); };
+$("#v-panel").onclick = () => { state.view = "panel"; if (byId[state.sel]?.kind === "nav") state.sel = null; render(); };
+document.querySelectorAll("#pages button").forEach((b) => (b.onclick = () => { state.page = Number(b.dataset.page); render(); }));
+$("#q").oninput = (e) => {
+	state.q = e.target.value.trim().toLowerCase();
+	if (state.q && state.view === "deck") { const hit = F.filter(matches); if (hit.length && !hit.some((f) => f.deck[0] === state.page)) state.page = hit[0].deck[0]; }
+	render();
+};
+function showTheme() {
+	const now = document.documentElement.dataset.theme;
+	document.querySelectorAll("#theme button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.themeSet === now));
+}
+document.querySelectorAll("#theme button").forEach((b) => (b.onclick = () => {
+	document.documentElement.dataset.theme = b.dataset.themeSet;
+	try { localStorage.setItem("skipanel-guide-theme", b.dataset.themeSet); } catch {}
+	showTheme();
+}));
+showTheme();
+render();
+</script>
+</body>
+</html>

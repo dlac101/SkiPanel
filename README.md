@@ -12,6 +12,7 @@ See [docs/PLAN.md](docs/PLAN.md) for features, phases and decisions.
 | --- | --- |
 | `mod/SkiPanel/` | The UE4SS mod folder itself (`enabled.txt`, `Scripts/`) |
 | `docs/PLAN.md` | Feature list, phases, achievement policy, loader decision |
+| `docs/guide.html` | Interactive guide to every function: open it in a browser. Has a Stream Deck version and an in-game panel version (the panel isn't built yet); both read one list of functions in the file |
 | `docs/HANDOFF.md` | Where work stopped and what's next |
 | `docs/NOTES.md` | What we learn about the game's classes, properties and functions |
 | `tools/dev-link.ps1` | Links `mod/SkiPanel` into the game's `ue4ss\Mods` folder for development |
