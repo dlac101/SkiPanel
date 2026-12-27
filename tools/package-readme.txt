@@ -36,16 +36,36 @@ and this folder:
 
 INSTALL ON A MAC
 ----------------
-Please read this first: the mod loader (UE4SS) is a Windows program.
-It cannot load into a game that runs as a native Mac app, so SkiPanel
-does not work with a native macOS copy of the game.
+Please read this first: SkiPanel does NOT work with the normal Mac
+version of the game, and nothing in this package can change that.
 
-It can only work on a Mac if you run the WINDOWS version of the game
-through a Windows compatibility layer such as CrossOver or Whisky, with
-the Windows version of Steam installed inside it. This has not been
-tested, so treat it as an experiment.
+Why:
+- SkiPanel runs inside a mod loader (UE4SS) that is a Windows program.
+  It cannot load into a game that runs as a native Mac app.
+- The game's own official mods are no way around it either. The game's
+  mod kit only builds Windows mods (its guide lists Mac under "Not
+  supported yet"), and official mods cannot do most of what SkiPanel
+  does. This was checked in December 2026 at www.skieogame.com/mods.
 
-If you play that way:
+The only way to use SkiPanel on a Mac is to run the WINDOWS version of
+the game on your Mac, through an app that lets a Mac run Windows
+programs without installing Windows:
+
+- CrossOver (www.codeweavers.com): a paid app with a free trial. It is
+  the maintained, supported choice.
+- Whisky: a free app that does the same job. Its developer has stopped
+  updating it, so it may not work with new games or new macOS versions.
+
+Inside either one you install the Windows version of Steam, sign in,
+and download the game again as a Windows game. Your Steam purchase
+covers both versions, and you do not buy the game twice. Expect the
+game to run slower than the native Mac version, and note that your
+Mac and Windows saves may be kept in different places.
+
+This route has NOT been tested with SkiPanel. Treat it as an
+experiment, and only try it if you are comfortable with that.
+
+If you want to try:
 1. Close the game.
 2. Open the "bottle" (the virtual Windows drive) that holds Windows
    Steam. In CrossOver: select the bottle, then "Open C: Drive".
@@ -65,9 +85,14 @@ If you play that way:
 6. Start the game from Windows Steam inside the bottle, load a resort
    and press F9.
 
-(A native Mac copy of the game lives in
+(The native Mac copy of the game lives in
 ~/Library/Application Support/Steam/steamapps/common/skieogame
-but, as said above, SkiPanel cannot run there.)
+but, as said above, SkiPanel cannot run there. Copying this package
+into it does nothing.)
+
+Would you like a real Mac version? That is up to the game's developers:
+it needs their mod kit to build Mac mods and to let mods do more. You
+can ask for it on their Discord, linked from the game's main menu.
 
 
 USING IT
