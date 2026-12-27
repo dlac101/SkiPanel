@@ -1,44 +1,148 @@
-# Handoff (closed 2026-12-26: layout redesign, temp up/down and the guide are committed; next session = the in-game GUI panel)
+# Handoff (2026-12-26: the in-game panel is built; shown at the main menu only, not yet tried in a resort)
 
-## Next session: in-game GUI panel (requested 2026-12-26; nothing built, nothing planned in detail)
-**What the user asked for:** "a GUI for this mod, so that users without a StreamDeck can use the functions too", to be
-planned and executed in a new session. This reverses the 2026-12-19 choice of no in-game panel (`docs/PLAN.md`
-"Controls"); the Stream Deck stays, the panel is a second way in. Update PLAN.md when the plan is agreed.
+## In-game panel (built 2026-12-26; README "In-game panel", PLAN "Decisions")
+**User's choices:** drawer on the right, two tabs (Mountain, Business), separate titled sections; F9 plus a small
+"SkiPanel" screen tab; plain words, no command names, details in tooltips; look taken from the game; for the user now,
+sharing later (packaging is its own session).
 
-**Ask the user first (not decided):**
-- Who the "users" are. Until now SkiPanel was personal and unpublished; "users without a StreamDeck" suggests sharing
-  it. That decides packaging (install without `tools\dev-link.ps1`, the dev bridge off, `confirm_before_cheats`,
-  whether SkiPanel sets the game's modded flag: PLAN.md's open achievements question).
-- How it is built: runtime UMG from Lua as in MobsPanel (the user's earlier preference; its shared `ModMenu` library
-  isn't in that repo and wasn't readable from this account), UE4SS's own ImGui window, or a cooked widget from the
-  game's Modkit. Compare them before choosing; none has been tried in this game.
-- Whether the panel shows live values and toggle states (the Stream Deck does), the open/close key (avoid F8: the
-  game's "Report a bug"), and whether it may cover part of the screen (the reason it was dropped in 2026-12-19).
+**Files:** `Scripts/skipanel/panel.lua` (the `SECTIONS` table is the whole panel: wording, commands, tooltips, which
+state makes a switch "on"), `paneltheme.lua` (palette sampled from the main menu's sign boards, sizes, font donors,
+ModMenu Init options, removal of widgets left by a reload), `paneltab.lua` (screen tab), `vendor/ModMenu/` (library
+copied from the Manor Lords install: `...\Manor Lords\ManorLords\Binaries\Win64\ue4ss\Mods\shared\MLHub\vendor\ModMenu`,
+plus SkiPanel patch 1, see VENDOR.md). `main.lua` passes one `states` table to the link and the panel. Config:
+`panel`, `panel_key`, `panel_screen_tab`.
 
-**What is already there to build on:**
-- Every function is an `sp` command in `Scripts/main.lua`, registered in `skipanel/commands.lua`;
-  `commands.run(name, args, reply)` runs one on the game thread and returns ok. The panel should call that, like
-  the hotkeys and the Stream Deck link do, never the feature modules' internals.
-- Live values: each feature has a `state()` function; `main.lua` hands them to `link.lua` as named groups (money,
-  progress, weather, wind, trails, snow, guests, marketing, speed, staff, lights, blowers, lifts, demolish,
-  snowreport). The panel can read the same functions directly; the JSON shapes are typed in
-  `streamdeck/plugin/src/link.ts` (`GameState`), and `src/format.ts` shows how each readout is worded.
-- **The function list:** `docs/guide.html`, the `F` array at the top of its script: one entry per function with
-  name, group, kind (button / toggle / live / livepress), command or on + off commands, description, cautions,
-  keyboard fallback, deck position and a proposed panel control shape (button, switch, readout, ▼ / ▲ stepper,
-  danger). `GROUPS` is a proposed panel grouping (10 sections). Both are a proposal from the guide session, not a
-  decision. When the panel exists: set `PANEL_BUILT = true` (drops the "not built yet" banner), fix the panel
-  view to match the real panel, and keep the two versions in one file as the user asked.
-- Toggles follow the game, not the press: on the deck a watch expression decides "on" (e.g. `staff.xpFactor>1`,
-  listed per key in `ui/toggle.html` presets). Do the same in the panel, so a reload or a console command can't
-  leave a switch wrong.
-- Selection-based functions (Lights, Snow, Chairs ▼ ▲, Demolish) act on the trail open in the game's trail panel
-  (`lights.selectedTrailName()`) or the lift in `ULiftControlPanelWidget.ManagedLift`; a panel must not steal that
-  selection or cover those game panels. Demolish needs two steps (`demolish.state` armed for 10 s, or `sp demolish
-  <trail>` then `confirm` within 120 s): keep a confirmation in the panel.
-- Rules that still hold: game-thread timers only (`LoopInGameThreadWithDelay`; `LoopAsync` crashed the game on
-  2026-12-21), never read items of arrays returned by UFunctions, every startup step in its own `pcall`, never
-  change game speed unasked, ask before live tests that noticeably change the resort.
+**Checked so far (game at the main menu, CL10101):** the library works unchanged on UE 5.8 / UE4SS 4; both files load
+("Panel ready: F9 opens it."); the drawer draws with tabs, section labels, rows, switches, the danger button and the
+status line (opened through the dev bridge with `MM.Init({ canOpen = false }); MM.Open()`, since `canOpen` refuses
+without a resort); a reload removes the old widget. Offline: wasmoon check of every readout with and without state,
+all Lua parses. `docs/guide.html` panel view matches the panel (PANEL_BUILT true, tabs, panel wording).
+
+**Checked in a loaded resort (2026-12-26, 17:00, opened through the dev bridge):**
+- The drawer draws with live values (weather, snowblowers, wind, trails, "nothing selected" lines), switches show
+  the game's state (Calm winds and Unlit trails On), and with the engine font the lines updated between screenshots.
+- The screen tab draws at the right edge, middle, clear of the HUD, and hides while the drawer is open.
+- HUD fit at 2560x1440 (viewport scale 1.0): top bar is about 72 px; the game's column of map-overlay icons takes
+  the bottom right (about 44 px wide, from y 940 down), the build dock is bottom left. Now `edgePx` 56 (drawer sits
+  left of the icon column), `topPx` 96, `bottomPx` 24, `WIDTH` 470: the Mountain tab fits without scrolling.
+- The game's alert toasts appear top right, under the top bar, and the open drawer covers most of one.
+
+**Game fonts: borrowing a text block's font CRASHES the game. Do not retry it.**
+- HUD text blocks (`TopStatusBarWidget.MoneyText`, `.DateText`, ...) have `FontObject` nil and typeface None: the
+  face (Lexend) is set natively. With FONT_DONORS = `{ "TopStatusBarWidget", "DateText" }` the panel drew in Lexend
+  and looked right, but it stopped updating (values stale, `SetTab` did not redraw) and about a minute later the
+  game died: EXCEPTION_ACCESS_VIOLATION deep in Slate's paint recursion (crash folder
+  `UECC-Windows-3D983A7C4C4E4322922842984FD3C827_0000`). FONT_DONORS is empty again; the engine font is back.
+- Second crash, 17:25 (`UECC-Windows-F1CE406640E51CEFA6239489C8BCAC1F_0000`), same kind (access violation in
+  Slate's layout pass). Script: construct a `/Script/Engine.Font` under the GameInstance, `FontCacheType = 1`,
+  `mine.CompositeFont = roboto.CompositeFont`, then on each `DefaultTypeface.Fonts[i].Font` set
+  `FontFilename = "../../../SkiResortSimulator/Content/Fonts/Lexend-Regular.ttf"` and `FontFaceAsset = nil`. The
+  font was never put on a text. The bridge never answered, so which line did it is not known.
+- Working theory for both crashes (not proven): **assigning a whole struct from Lua is a shallow copy in this
+  UE4SS build on UE 5.8.** A copied FSlateFontInfo then shares the game's font pointer without counting it, and a
+  copied CompositeFont shares Roboto's typeface array, so the "edit my copy" loop rewrote the engine's Roboto.
+  Rule until disproven: never assign a struct that holds arrays, strings or pointers; write single fields only.
+- Facts read safely: Roboto is `/Engine/EngineFonts/Roboto.Roboto`, FontCacheType 1, 5 typeface entries (Regular,
+  Bold, Italic, Bold Italic, Light), each with empty `FontFilename` and a `FontFace` asset whose `SourceFilename`
+  is `../../../Engine/Content/EngineFonts/Faces/RobotoRegular.ufont`, LoadingPolicy 0. The .ttf files are loose in
+  `SkiResortSimulator\Content\Fonts` (Lexend-Regular, Caprasimo-Regular, SkiEOTrailSans-Regular, NotoSans).
+- Untried third route, no struct assignment: `StaticConstructObject` with Roboto as the **Template** argument (the
+  engine makes the deep copy), then write `FontFilename` / `FontFaceAsset` per entry, check that Roboto's own
+  entries are unchanged BEFORE any text uses the new font, then hand it to ModMenu's `fontObject` (MLHub patch 7).
+  Each attempt can cost the user a game restart: ask first.
+
+**Checked with real input (2026-12-26, after the game restart, engine font):**
+- F9 opens and closes the drawer; the screen tab opens it; the X closes it; a click on a tab header switches tabs;
+  the drawer reopens on the tab it was left on. Business tab draws, all values live.
+- +$100K pressed: balance went from $371,690 to $471,690 and the status line said "Added $100,000. Balance
+  $471,690". No other button was pressed.
+- Tooltips show on hover (engine default look, white box) and the 46-character wrap reads well.
+- Inputs are polled (F9 every 50 ms, clicks every 33 ms), so a press shorter than that is missed: instant synthetic
+  clicks and key taps did nothing, presses held 120-150 ms always worked. A very quick human tap could be missed.
+- The top bar's level is one more than `GetCurrentLevel` ("Lv 14" for 13); the panel now adds 1 (`shownLevel`).
+
+**Not checked yet:**
+- Smaller / Larger buttons ("This panel" section at the end of both tabs, built and tried in game late on
+  2026-12-26): steps 60, 70, 80, 90, 100, 115, 130, 145, 160%. A click rebuilds the open drawer live
+  (`stepSize` in `panel.start`: setScale, a second `ModMenu.Init` with fonts + tabMetrics + width, SetLayout,
+  every section registered again), 50 ms after the click, never inside it. Seen in game: 100 to 60% one step per
+  click (so the UE4SS click path does not double-fire), "That is the smallest size." at the end, 60% kept over
+  a reload (`saved.lasting("panel").text_size`), Larger to 70%, where it was left. Not tried: a game restart,
+  sizes above 100% through the buttons. The status box keeps its height at small sizes.
+  The user then saw "Pay off loans" and "Almost there" hang out of their buttons on the Business tab at 60%:
+  button padding does not shrink with the text. `setScale` now shrinks widths less than text below 100%
+  (width factor 0.3 + 0.7 x size, so 60% text = 72% width) and computes from base sizes. Business tab seen clean
+  at 60% and 70% afterwards; 80% and 90% not looked at (they have more room per letter than 100%).
+- `panel_text_size` in `config.lua` (0.6 to 1.6, default 1; only used until the buttons save a size; `paneltheme.setScale` scales fonts, drawer width,
+  switch/step widths and tab metrics together). Written while the game was down: check 0.8, 1.3 and 1.6 by
+  screenshot for clipping and for the drawer still fitting the screen height. Smaller / Larger buttons inside the
+  panel are an open idea, not built.
+- **OPEN PROBLEM (17:45, second game session of the day): presses on the panel's own buttons did not register in
+  synthetic tests.** Hover works (a panel button reports `IsHovered`, tooltips show) but `IsPressed` stayed false
+  while the mouse was held on a tab header for seconds, and the tab did not switch; the same held press on the
+  game's Staff button worked. It failed with the click-through loop on AND off, so the loop is not the cause.
+  In the first session (16:10 to 17:25) the same presses worked. Differences not ruled out: the game was launched
+  by the assistant this time, the end-of-day summary and pause menu were shown, and the first open was under the
+  short-lived patch-2 value 4. The user's own mouse has not been tried in this session: ask them first.
+  18:00 to 18:10 follow-up (the user confirmed with their own mouse that panel clicks fail):
+  - The screen tab (`paneltab.lua`, its own widget, `IsPressed` poll) DOES take presses in the same session.
+  - With the panel closed the player controller sees a held left button at the panel's place; with the panel open
+    and the mouse on a panel button it does not, and the button's `IsPressed` / `HasMouseCapture` stay false, in
+    click method MouseDown (the library's choice) and in DownAndUp alike. Something takes the press before the
+    button; not found. Not the click-through loop (same with `panel_click_through = false`), not input reclaims
+    (`ModMenu.Activity()` stayed 0).
+  - `ModMenu.PressMouse()` through the bridge, with the mouse over a tab header, switched the tab: the library's
+    latch path (hover + "a click happened") works. So `panel.start` now binds `Key.LEFT_MOUSE_BUTTON` with UE4SS
+    and feeds `PressMouse()` from the 33 ms loop. Result: presses held about 0.2 s work, presses of 0.1 s and
+    instant clicks are missed (UE4SS polls keys too slowly). **Not good enough for normal clicking; needs a
+    faster source for "left button went down", or the real cause.**
+  - Third crash at 18:10:00 (`UECC-Windows-53806D474F115B4F6D25D0A2F305F92A_0000`), fonts off: access violation
+    in Slate's layout recursion, like crash 2. It came about 70 s after a SkiPanel reload (so did crash 1) and
+    right after a bridge script that called `SetClickMethod` / `SetTouchMethod` / `HasMouseCapture` on every
+    Button found under `ModMenu_Root_SkiPanel` (50 found, 25 of them from the widget tree removed by the reload).
+    Suspicion, unproven: touching widgets of a removed tree, or the removed tree itself, is what kills Slate at
+    the next garbage collection; the font copies may have been innocent bystanders or a second cause. Until
+    known: after a reload do not run FindAllOf loops that write to widgets, and filter on `IsInViewport` roots.
+  18:11 to 18:25, three relaunches (the user allowed relaunch + load as often as needed until about 22:10, and had
+  the game's autosave set to Off in Settings > Gameplay for the testing; it was "5 min" before, set it back when
+  testing is over if they want it):
+  - **Crash cause found: the reload, not the fonts (probably).** A fourth crash (18:16:19,
+    `UECC-Windows-B2B48EF748EEC1E1B6966284912A311D_0000`) came 117 s after a plain reload with fonts off and no
+    bridge scripts. The library names its root `ModMenu_Root_<instanceId>_<n>` and n restarts at 1 in the new Lua
+    state, so with the fixed id "SkiPanel" the new root was constructed over the old, still living one (same
+    name, same outer). `panel.start` now uses `instanceId = "SkiPanel_" .. os.time()`. After that: two reloads in
+    one session, game still running 3.5 minutes after the second (before, crashes came 70 to 117 s after one).
+    The log shows a harmless "KEY CONFLICT: F9 already claimed" line after a reload. Whether the two font crashes
+    were this too is open: both came after reloads. Fonts stay off until someone tests that on purpose.
+  - **Native presses on the drawer do not work in these sessions at all**, clean session or not, loop on or off.
+    Cause still not found (they worked in the 16:10 session). What works: `RegisterKeyBind(Key.LEFT_MOUSE_BUTTON)`
+    sets a flag, the 33 ms loop calls `ModMenu.PressMouse()`. With it, instant clicks on tab headers and on "Best
+    price" worked, before and 2 minutes after a reload, and the game's Staff button opened with the drawer open.
+    The "0.1 s presses are missed" result above was from a session already damaged by the name collision.
+  - The user then tried it with their own mouse (asked to include a switch and the speed buttons): "It works".
+  - `panel_text_size` tried at 0.8, 1.3 and 1.6 (evening, four more reloads, no crash): the drawer gets narrower or
+    wider with the text, nothing is clipped or wrapped, and at 1.3 and 1.6 the list scrolls to reach the last
+    lines. Only blemish: at 1.3 and above the gap above a section title does not grow, so titles sit close to the
+    line before. Back at 1. Smaller/Larger buttons inside the panel are still only an idea.
+  - Not checked by the assistant: a switch or stepper through this path (does one click ever count twice?),
+    the screen tab with an instant click (missed once; a 0.15 s press opens it; F9 always works).
+- Game HUD buttons while the drawer is open: **cause confirmed, fix works.** ModMenu's root widget covers the screen
+  and, while Visible, swallows HUD clicks (Staff button and the pause menu's Resume were dead; with the root at
+  SelfHitTestInvisible they worked). Fix is the 33 ms loop in `panel.start`: root Visible only while the mouse is
+  over the drawer, SelfHitTestInvisible elsewhere (`panel_click_through = false` in config, or
+  `_G.SKIPANEL_NO_CLICK_THROUGH = true` through the bridge, switches it off). With it on, Staff opened with the
+  drawer open. The game's speed buttons themselves were not pressed (speed rule). `VIS_ROOT_SHOWN` in the vendored
+  library is back at 0; an attempt to shrink the root with Set...InViewport made the drawer vanish.
+- Escape with the drawer open goes to the game (closes its window, or opens the pause menu); it does not close
+  the drawer.
+- Whether the drawer covers the game's trail and lift panels it reads the selection from; the "selected" section
+  with a trail or lift actually selected.
+- Every button other than +$100K, and every switch, when pressed from the panel (the commands themselves are the
+  Stream Deck's, already tested there).
+- Screenshots without the user: `shot showui` through the bridge writes
+  `%LOCALAPPDATA%\SkiResortSimulator\Saved\Screenshots\Windows\*.png` (2560x1440).
+- The game has a `ModHudSlot` (`UModHudSlotWidget.Stack`, a VerticalBox on the player controller) meant for mods:
+  a possible home for the screen tab, not tried.
 
 **Loose ends from 2026-12-26 (small, any session):**
 - Temp ▼ / Temp / Temp ▲ have not been pressed in game (the game wasn't running; they need a game start or a
@@ -130,6 +234,17 @@ The newest findings are appended at the end of this file, by date; this section 
   fine (Chairlift Chatter, 16). Snow then failed "snowblower class not found": a new game hadn't loaded
   BP_Snowblower_C (same path as before). New `game.class(path)` loads it with UE4SS `LoadAsset(path)` when
   StaticFindObject misses; lights and blowers place use it. User confirmed snow placing works.
+- Hiring (2026-12-21, user wants a "reset hiring" key): no way found to roll new applicants. UStaffSubsystem
+  OnMonthChanged (4 and 5) and OnYearChanged did not change the pool; OnYearChanged gave all 27 staff +1
+  YearsOfService (wages unchanged; can't be undone). HireFromPool (Lucia Santos, Maintenance) shrank the pool 9 -> 8
+  with no replacement. No CVar or log string. A watcher (bridge, `_G.spPoolWatch`, game-thread loop every 5 s) logs
+  pool changes with the game date to find the refill trigger; gone on reload.
+- **Crash 2026-12-21 01:25, new signature `AC19EB2C...`**, ~3 h in, while the user spammed Tower Lights by hand
+  (the auto Lights key just before had blocked the game long enough for the deck to show offline: expected).
+  UE4SS.pdb: engine tick -> process_delayed_actions -> pcall -> a userdata __index -> lua_rawget -> ltable.c
+  getgeneric, reading 0xffff...: a corrupted Lua table. Most likely cause: the first pool watcher, started through
+  the dev bridge with `LoopAsync`, which runs Lua on another thread at the same time as SkiPanel's game-thread loops.
+  Never use LoopAsync / ExecuteAsync in SkiPanel or the bridge; LoopInGameThreadWithDelay only.
 - **Crashes 2026-12-20 (CL10036), same signature `PCallStackHash 9BAB39AA...`**: 15:47:10 (18 s after launch) and
   15:57:26 (just after a SkiPanel reload while Harebell Creek's trail panel was open; the Demolish key had only
   previewed, no demolish ran). Symbolised with `UE4SS.pdb` + dbghelp (scratchpad `sym.ps1`): engine tick ->
@@ -161,7 +276,7 @@ The newest findings are appended at the end of this file, by date; this section 
 - SkiPanel is a UE4SS 4 Lua mod (`mod/SkiPanel`, junctioned into the game's `ue4ss\Mods`). All game features live in
   `Scripts/skipanel/features/*.lua` and are registered as `sp <command>` in `Scripts/main.lua`
   (`commands.lua` is the registry; `commands.run(name, args, reply)` runs one on the game thread and returns ok).
-- There is **no in-game panel** by the user's choice. Control is the Stream Deck XL, device `@(1)[4057/108/CL10K1A01146]`.
+- In-game panel: see the top of this file (2026-12-26). Stream Deck XL, device `@(1)[4057/108/CL10K1A01146]`.
 - **New: SkiPanel Stream Deck plugin** (`streamdeck/plugin`, UUID `com.dlac101.skipanel`), installed by copy into
   `%APPDATA%\Elgato\StreamDeck\Plugins` with `streamdeck\plugin\tools\install.ps1`. Three key types: command,
   live value, toggle. Transport: `Scripts/skipanel/link.lua` ↔ `src/link.ts` through `%LOCALAPPDATA%\SkiPanel\link`

@@ -8,6 +8,16 @@ return {
     stream_deck_link_interval_ms = 200, -- how often queued commands are picked up
     stream_deck_link_state_ms = 1000, -- how often live values are written
 
+    -- In-game panel: a drawer on the right with every function. panel_key is an Unreal key name ("F9", "F7",
+    -- "Insert"); avoid F8 (the game's "Report a bug") and F10 (the console). panel_screen_tab is the small
+    -- "SkiPanel" tab on screen that opens it with a click.
+    panel = true,
+    panel_key = "F9",
+    panel_screen_tab = true,
+    -- Text size in the panel when you have not used its Smaller / Larger buttons yet: 1 is normal, 0.6 the
+    -- smallest, 1.6 the largest. The drawer grows with it. The buttons' choice is remembered and wins.
+    panel_text_size = 1,
+
     -- Key bindings. Each entry runs "sp <cmd> <args...>", the same as typing it in the console (~).
     -- key: a UE4SS Key name; modifiers: any of "CONTROL", "SHIFT", "ALT".
     -- Fallback for the Stream Deck plugin: the keyboard-only Hotkey version of the "Ski-E-O" profile sent these

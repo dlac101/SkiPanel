@@ -3,8 +3,8 @@
 A personal cheat and tools mod for **Ski-E-O! Ski Resort Tycoon** (Steam, Unreal Engine 5.8),
 built as a UE4SS Lua mod. Not published; for my own play.
 
-Status: **phase 3b**. Commands work from the console (`sp ...`), the keyboard and a Stream Deck XL, through a custom
-Stream Deck plugin that also shows live values. There is no in-game panel: the Stream Deck replaces it.
+Status: **phase 3c**. Every function works three ways: the in-game panel (**F9**, or the small SkiPanel tab on screen),
+a Stream Deck XL through a custom plugin that also shows live values, and the console (`sp ...`).
 See [docs/PLAN.md](docs/PLAN.md) for features, phases and decisions.
 
 ## Layout
@@ -12,7 +12,7 @@ See [docs/PLAN.md](docs/PLAN.md) for features, phases and decisions.
 | --- | --- |
 | `mod/SkiPanel/` | The UE4SS mod folder itself (`enabled.txt`, `Scripts/`) |
 | `docs/PLAN.md` | Feature list, phases, achievement policy, loader decision |
-| `docs/guide.html` | Interactive guide to every function: open it in a browser. Has a Stream Deck version and an in-game panel version (the panel isn't built yet); both read one list of functions in the file |
+| `docs/guide.html` | Interactive guide to every function: open it in a browser. Has a Stream Deck version and an in-game panel version; both read one list of functions in the file |
 | `docs/HANDOFF.md` | Where work stopped and what's next |
 | `docs/NOTES.md` | What we learn about the game's classes, properties and functions |
 | `tools/dev-link.ps1` | Links `mod/SkiPanel` into the game's `ue4ss\Mods` folder for development |
@@ -28,6 +28,27 @@ See [docs/PLAN.md](docs/PLAN.md) for features, phases and decisions.
    `ue4ss\UE4SS-settings.ini`; the default Ctrl+R clashes with the game), or run `tools\reload-skipanel.ps1`.
    Avoid F8 for binds: it is the game's "Report a bug". SkiPanel's replies appear in the game console (~), the UE4SS
    console window and `ue4ss\UE4SS.log`.
+
+## In-game panel
+**F9** (`panel_key` in `config.lua`) or a click on the small **SkiPanel** tab at the screen edge opens a drawer on the
+right. Two tabs, one section per kind of function:
+
+| Tab | Sections |
+| --- | --- |
+| Mountain | Weather · Snowmaking and wind · All trails · The trail or lift you clicked · Game speed |
+| Business | Money · Lift tickets · Guests · Reputation · Staff · Marketing |
+
+- Plain words only: no command names. Pointing at a control shows a tooltip with what it does and what to watch out
+  for (the same explanations as `docs/guide.html`). The line under the tabs shows the result of the last press.
+- Light blue lines are live values. Switches show the game's real state (read twice a second while the drawer is
+  open), so a reload, a Stream Deck key or a console command can't leave one wrong.
+- Each control runs the same `sp` command as its Stream Deck key (`commands.run`).
+- Text size: the **Smaller** and **Larger** buttons at the bottom of each tab ("This panel") step from 60% to 160%.
+  The drawer rebuilds at once and the choice is remembered across game restarts (`saved.lua`). `panel_text_size` in
+  `config.lua` is only the size before the buttons are first used.
+- Code: `Scripts/skipanel/panel.lua` (what is in the panel: the `SECTIONS` table), `paneltheme.lua` (colours, sizes,
+  fonts), `paneltab.lua` (the screen tab), `vendor/ModMenu/` (the UMG menu library, MIT, see `VENDOR.md` there).
+- `panel = false` in `config.lua` switches the panel off; `panel_screen_tab = false` only the screen tab.
 
 ## Stream Deck
 A **Ski-E-O** profile on the Stream Deck XL switches on by itself while the game is in front. Its keys come from the

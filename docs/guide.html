@@ -118,14 +118,47 @@ footer { max-width: 1180px; margin: 0 auto; padding: 0 24px 40px; color: var(--s
 //   hotkey (keyboard fallback, game focused), deck: [page, row, col, colour, title on the key], sample (live example),
 //   panelCmd (console commands to show in the panel version when they differ from the key's), deckNote / panelNote,
 //   panel: control shape in the panel version: button | switch | readout | step-down | step-mid | step-up | danger.
-// The in-game panel does not exist yet: PANEL_BUILT turns the "planned" notes off once it does, and group / panel
-// are the only fields that version reads for layout.
-const PANEL_BUILT = false;
+// The in-game panel (mod/SkiPanel/Scripts/skipanel/panel.lua) is a drawer with two tabs. GROUPS are its sections, in
+// order: id, title in the panel, colour dot here, tab. PANEL gives each function its wording in the panel, in the
+// panel's order within its section; a function that isn't listed has no control of its own there.
+const PANEL_BUILT = true;
+const TABS = ["Mountain", "Business"];
 const GROUPS = [
-	["weather", "Weather and temperature", "blue"], ["snow", "Snowmaking and wind", "blue"], ["trails", "Trails", "orange"],
-	["selected", "The selected trail or lift", "orange"], ["time", "Game speed", "purple"], ["money", "Money and tickets", "green"],
-	["guests", "Guests", "purple"], ["level", "Reputation level", "green"], ["staff", "Staff", "orange"], ["ads", "Marketing", "purple"],
+	["weather", "Weather", "blue", 0], ["snow", "Snowmaking and wind", "blue", 0], ["trails", "All trails", "orange", 0],
+	["selected", "The trail or lift you clicked", "orange", 0], ["time", "Game speed", "purple", 0],
+	["money", "Money", "green", 1], ["tickets", "Lift tickets", "green", 1], ["guests", "Guests", "purple", 1],
+	["level", "Reputation", "green", 1], ["staff", "Staff", "orange", 1], ["ads", "Marketing", "purple", 1],
 ];
+const PANEL = {
+	weather: "Sunny, 41°F. Next change in 2.5 h", sunny: "Sunny", cloudy: "Cloudy", snowing: "Snow", blizzard: "Blizzard",
+	tempdown: "Colder", tempup: "Warmer", temp: "Let the game set the temperature",
+	snowmaking: "12 of 16 snowblowers running", makesnow: "Make snow now", freesnow: "Free snowmaking", snowx10: "Ten times the snow",
+	wind: "Wind 25 mph, 3 lifts slowed by wind", calm: "Calm winds",
+	trails: "29 open, 2 closed, 5 groomed", open: "Open all", close: "Close all", groom: "Mark all groomed", opening: "Open at 7:30",
+	daylight: "Unlit trails close at dusk",
+	lights: "Add lights", blowers: "Add snowblowers", demolish: "Demolish trail", chairsdown: "Fewer", chairsup: "More",
+	speed20: "Run at 20x speed",
+	balance: "$1.25M in the bank, 2 loans, $40K", m100k: "+$100K", m1m: "+$1M", payloans: "Pay off loans", freeze: "Money never goes down",
+	tickets: "Day ticket $180, demand 62%", ticketnormal: "Best price", ticketmax: "Highest price",
+	guests: "870 guests on the mountain, 77% happy", cheer: "Cheer everyone up", moreguests: "Twice as many guests",
+	snowreport: "Guests follow the snow report",
+	level: "Level 3, 1,200 of 2,000 XP", xp: "+1,000 XP", almost: "Almost there", levelup: "Level up",
+	tireless: "Staff never get tired", staffrest: "Staff rest ten times faster", nobreak: "Snowcats never break down",
+	staffxp: "Staff learn ten times faster", perbldg: "Twice the staff per building", promote: "Promote everyone who is ready",
+	campaigns: "1 campaign running, 3.5 h left", powder: "Powder", vip: "VIP", apres: "Après Party", extend: "Add 24 hours to running campaigns",
+};
+const PANEL_GROUP = { ticketmax: "tickets", ticketnormal: "tickets", tickets: "tickets" };
+const PANEL_NOTE = {
+	speednormal: "The panel has no button for this: switching \"Run at 20x speed\" off does the same.",
+	temp: "The temperature itself is shown between Colder and Warmer, with a line under it saying whether it is held.",
+	lights: "The line above the button shows the trail you clicked, how much of it is lit and how much snowblowers reach.",
+	blowers: "The line above the button shows the trail you clicked, how much of it is lit and how much snowblowers reach.",
+	chairsup: "The line above shows the lift you clicked, how often a chair leaves and how long guests wait.",
+	chairsdown: "The line above shows the lift you clicked, how often a chair leaves and how long guests wait.",
+	demolish: "Press once: the button turns into \"Press again to demolish\" with a countdown, and a line says what would go. Press again within 10 seconds to demolish.",
+	promote: "The line above the button says how many people are ready.",
+};
+const panelGroup = (f) => PANEL_GROUP[f.id] ?? f.group;
 const WEATHER = (w, extra = "") => `Changes the weather to ${w} at once and keeps it for about 6 game hours; after that the game's own forecast carries on.${extra}`;
 const SNOWHOLD = " While it lasts, SkiPanel also holds the temperature at 18°F or colder so it falls as snow, not rain.";
 const SELECT_TRAIL = "Works on the trail open in the game's trail panel: click a trail first.";
@@ -205,8 +238,9 @@ const $ = (s) => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const state = { view: "deck", page: 0, sel: null, q: "" };
 const byId = Object.fromEntries(F.map((f) => [f.id, f]));
-const matches = (f) => !state.q || [f.name, f.does, f.shows, f.cmd, f.on, f.off, f.group].join(" ").toLowerCase().includes(state.q);
+const matches = (f) => !state.q || [f.name, PANEL[f.id], f.does, f.shows, f.cmd, f.on, f.off, f.group].join(" ").toLowerCase().includes(state.q);
 
+const tabOf = (f) => GROUPS.find((g) => g[0] === panelGroup(f))?.[3] ?? 0;
 function select(id) { state.sel = id; const f = byId[id]; if (state.view === "deck" && f.deck) state.page = f.deck[0]; render(); }
 
 function deckKey(f, mini) {
@@ -237,11 +271,10 @@ function renderDeck(view) {
 
 function panelCtl(f) {
 	const shape = f.panel;
-	const label = shape === "step-down" ? "▼" : shape === "step-up" ? "▲" : shape === "step-mid" ? "25°F held · release" : f.name;
 	const b = el("button", "ctl" + (shape === "readout" ? " read" : "") + (shape === "danger" ? " danger" : ""));
 	b.type = "button";
 	if (shape === "switch") b.append(el("span", "sw"));
-	b.append(el("span", "", shape === "readout" ? `${f.name}: ${f.deck[4].replace(/\n/g, " ")}` : label));
+	b.append(el("span", "", PANEL[f.id]));
 	b.setAttribute("aria-label", f.name);
 	b.onclick = () => select(f.id);
 	if (state.sel === f.id) b.classList.add("sel");
@@ -250,23 +283,17 @@ function panelCtl(f) {
 }
 
 function renderPanel(view) {
-	view.append(el("h2", "", "In-game panel"));
-	if (!PANEL_BUILT) view.append(el("p", "note", "The in-game panel isn't built yet. This is the planned grouping, so the look and the exact controls will change; what each function does will not. Until then, every function works from the game console."));
-	for (const [id, title, colour] of GROUPS) {
-		const fs = F.filter((f) => f.group === id);
+	view.append(el("h2", "", `In-game panel: ${TABS[state.page]} tab`));
+	view.append(el("p", "sub", "Press F9 in the game, or click the small SkiPanel tab at the edge of the screen. Point at anything in the panel for a short explanation; dashed boxes here are the panel's live lines. Text too big or too small? Each tab ends with Smaller and Larger buttons, and the panel remembers your choice."));
+	const order = Object.keys(PANEL);
+	for (const [id, title, colour, tab] of GROUPS) {
+		if (tab !== state.page) continue;
+		const fs = F.filter((f) => PANEL[f.id] && panelGroup(f) === id).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
 		const sec = el("div", "section");
 		const h = el("h3"); h.append(el("span", `dot ${colour}`), document.createTextNode(title));
 		sec.append(h);
 		const ctls = el("div", "ctls");
-		let step = null;
-		for (const f of fs) {
-			if (f.panel.startsWith("step")) {
-				if (!step) { step = el("div", "step"); ctls.append(step); }
-				const c = panelCtl(f);
-				if (f.id.startsWith("chairs")) c.lastChild.textContent = f.panel === "step-down" ? "Chairs ▼" : "Chairs ▲ · 5.3s";
-				step.append(c);
-			} else ctls.append(panelCtl(f));
-		}
+		for (const f of fs) ctls.append(panelCtl(f));
 		sec.append(ctls);
 		view.append(sec);
 	}
@@ -280,8 +307,8 @@ function renderDetail() {
 	const f = byId[state.sel];
 	if (!f) { d.append(el("h2", "", "Pick a function"), el("p", "sub", "Click a key or a control to see what it does, the command behind it and anything to watch out for.")); return; }
 	const deck = state.view === "deck";
-	d.append(el("h2", "", f.name), el("span", "kind", KIND[f.kind]));
-	if (f.group) d.append(el("span", "kind", GROUPS.find((g) => g[0] === f.group)[1]));
+	d.append(el("h2", "", !deck && PANEL[f.id] && f.panel !== "readout" ? PANEL[f.id] : f.name), el("span", "kind", KIND[f.kind]));
+	if (f.group) d.append(el("span", "kind", GROUPS.find((g) => g[0] === (deck ? f.group : panelGroup(f)))?.[1] ?? f.group));
 	d.append(el("p", "", f.does));
 	const dl = el("dl");
 	if (f.shows) row(dl, deck ? "The key shows" : "Shows", f.shows);
@@ -292,30 +319,37 @@ function renderDetail() {
 	} else if (!deck && f.panelCmd) row(dl, "Commands", codes(...f.panelCmd));
 	else if (f.cmd) row(dl, deck && f.kind === "livepress" ? "Press runs" : "Command", codes(f.cmd));
 	if (deck && f.deckNote) row(dl, "How to press", f.deckNote);
-	if (!deck && f.panelNote) row(dl, "Without a Stream Deck", f.panelNote);
+	if (!deck && PANEL_NOTE[f.id]) row(dl, "In the panel", PANEL_NOTE[f.id]);
+	if (!deck && f.panelNote) row(dl, "From the console", f.panelNote);
 	if (f.caution) { const c = el("div", "caution", f.caution); row(dl, "Good to know", c); }
 	if (deck && f.deck) row(dl, "Where", `Page ${f.deck[0] + 1}, row ${f.deck[1] + 1}, key ${f.deck[2] + 1}`);
 	if (f.hotkey) row(dl, "Keyboard (game in front)", f.hotkey);
-	if (f.kind === "nav") row(dl, "Note", "Stream Deck only: the panel has no pages.");
+	if (f.kind === "nav") row(dl, "Note", "Stream Deck only: the panel has tabs instead.");
+	if (deck && f.id === "speednormal") row(dl, "In the panel", PANEL_NOTE.speednormal);
 	d.append(dl);
 }
 
 function render() {
 	const deck = state.view === "deck";
 	$("#v-deck").setAttribute("aria-pressed", deck); $("#v-panel").setAttribute("aria-pressed", !deck);
-	$("#pages").hidden = !deck;
-	document.querySelectorAll("#pages button").forEach((b) => b.setAttribute("aria-pressed", Number(b.dataset.page) === state.page));
+	$("#pages").setAttribute("aria-label", deck ? "Stream Deck page" : "Panel tab");
+	document.querySelectorAll("#pages button").forEach((b) => {
+		const n = Number(b.dataset.page);
+		b.textContent = deck ? `Page ${n + 1}: ${TABS[n]}` : TABS[n];
+		b.setAttribute("aria-pressed", n === state.page);
+	});
 	const view = $("#view"); view.textContent = "";
 	deck ? renderDeck(view) : renderPanel(view);
 	renderDetail();
 }
 
 $("#v-deck").onclick = () => { state.view = "deck"; const f = byId[state.sel]; if (f?.deck) state.page = f.deck[0]; render(); };
-$("#v-panel").onclick = () => { state.view = "panel"; if (byId[state.sel]?.kind === "nav") state.sel = null; render(); };
+$("#v-panel").onclick = () => { state.view = "panel"; const f = byId[state.sel]; if (f?.kind === "nav") state.sel = null; else if (f) state.page = tabOf(f); render(); };
 document.querySelectorAll("#pages button").forEach((b) => (b.onclick = () => { state.page = Number(b.dataset.page); render(); }));
 $("#q").oninput = (e) => {
 	state.q = e.target.value.trim().toLowerCase();
-	if (state.q && state.view === "deck") { const hit = F.filter(matches); if (hit.length && !hit.some((f) => f.deck[0] === state.page)) state.page = hit[0].deck[0]; }
+	const page = (f) => (state.view === "deck" ? f.deck[0] : tabOf(f));
+	if (state.q) { const hit = F.filter((f) => matches(f) && (state.view === "deck" || PANEL[f.id])); if (hit.length && !hit.some((f) => page(f) === state.page)) state.page = page(hit[0]); }
 	render();
 };
 function showTheme() {

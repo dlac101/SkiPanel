@@ -54,6 +54,7 @@ local okCmd, errCmd = pcall(function()
     local usage = require("skipanel.features.usage")
     local lifts = require("skipanel.features.lifts")
 local demolish = require("skipanel.features.demolish")
+    local snowreport = require("skipanel.features.snowreport")
 
     local function onOff(word, default)
         if word == nil then return default end
@@ -216,6 +217,11 @@ local demolish = require("skipanel.features.demolish")
     end)
 
     -- Guests
+    commands.add("snowreport", "sp snowreport [on|off]: guest demand from conditions (lifts open, fresh snow, weather), not the month", function(args)
+        if args[1] == nil then return snowreport.status() end
+        return snowreport.set(onOff(args[1]))
+    end)
+
     commands.add("guests", "sp guests | cheer [happiness] [budget] | rich [factor=3] | more [factor=2]|off", function(args)
         local action = (args[1] or ""):lower()
         if action == "cheer" then return guests.cheerUp(args[2], args[3]) end
@@ -229,7 +235,7 @@ local demolish = require("skipanel.features.demolish")
     end)
 
     -- Marketing and tickets
-    commands.add("campaign", "sp campaign [list] | <number|name> (free) | party (Apres Party, any season) | extend [hours=24]", function(args)
+    commands.add("campaign", "sp campaign [list] | <number|name> (free) | party (Apres Party, any season) | powder (Powder Chasers, any season) | extend [hours=24]", function(args)
         local action = (args[1] or ""):lower()
         if action == "" or action == "list" then return marketing.listCampaigns() end
         if action == "extend" then return marketing.extend(args[2]) end
@@ -256,31 +262,41 @@ local demolish = require("skipanel.features.demolish")
     end
     log("Loaded. " .. bound .. " hotkeys. Console: sp help")
 
+    -- Live values by group, read by the Stream Deck link and the in-game panel.
+    local states = {
+        money = money.state,
+        progress = progress.state,
+        weather = weather.state,
+        wind = wind.state,
+        lights = lights.state,
+        blowers = snowmaking.state,
+        lifts = lifts.state,
+        trails = trails.state,
+        snow = snow.state,
+        marketing = marketing.state,
+        staff = staff.state,
+        speed = time.state,
+        guests = guests.state,
+        demolish = demolish.state,
+        snowreport = snowreport.state,
+    }
+
     -- Stream Deck plugin link: live values out, queued sp commands in (see skipanel/link.lua).
     if cfg.stream_deck_link ~= false then
         local okLink, errLink = pcall(function()
-            require("skipanel.link").start({
-                money = money.state,
-                progress = progress.state,
-                weather = weather.state,
-                wind = wind.state,
-                lights = lights.state,
-                blowers = snowmaking.state,
-                lifts = lifts.state,
-                trails = trails.state,
-                snow = snow.state,
-                marketing = marketing.state,
-                staff = staff.state,
-                speed = time.state,
-                guests = guests.state,
-                demolish = demolish.state,
-            }, {
+            require("skipanel.link").start(states, {
                 dir = cfg.stream_deck_link_dir,
                 interval_ms = cfg.stream_deck_link_interval_ms,
                 state_every_ms = cfg.stream_deck_link_state_ms,
             }, log)
         end)
         if not okLink then log("Stream Deck link failed to start: " .. tostring(errLink)) end
+    end
+
+    -- In-game panel (F9 or the "SkiPanel" tab on screen): the same commands and live values (skipanel/panel.lua).
+    if cfg.panel ~= false then
+        local okPanel, errPanel = pcall(function() require("skipanel.panel").start(commands, states, cfg, log) end)
+        if not okPanel then log("Panel failed to start: " .. tostring(errPanel)) end
     end
 
     -- Daylight trail hours keep themselves up to date (and put the player's hours back after switching off).
@@ -302,6 +318,10 @@ local demolish = require("skipanel.features.demolish")
     -- The Apres Party gives a borrowed campaign slot back once it's over.
     local okParty, errParty = pcall(marketing.start)
     if not okParty then log("Apres Party check failed to start: " .. tostring(errParty)) end
+
+    -- Snow report: sets this month's guest demand from conditions while on (skipanel/features/snowreport.lua).
+    local okReport, errReport = pcall(snowreport.start)
+    if not okReport then log("Snow report failed to start: " .. tostring(errReport)) end
 
     -- After a reload in the same game run: put back the holds and loops SkiPanel had running. The game kept
     -- the changed values themselves; their originals came back with the saved sections.
