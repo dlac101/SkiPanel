@@ -67,11 +67,12 @@ function M.listCampaigns()
 end
 
 -- Starts a campaign for free: SkiPanel adds its cost first. A campaign already used this season is made
--- available again first (bUsed = false).
-local isPartyQuery -- defined with the Apres Party below
+-- available again first (bUsed = false). The Apres Party and Powder Chasers work in any season (below).
+local specialOf -- defined with the specials below
 
 function M.launch(query)
-    if isPartyQuery(query) then return M.party() end
+    local kind = specialOf(query)
+    if kind ~= nil then return M.special(kind) end
     local econ = game.require("EconomySubsystem")
     local c = find(econ, query)
     if c.running then return string.format("%s is already running (%.1f h left).", c.name, c.left) end
@@ -102,30 +103,46 @@ function M.extend(hours)
     return string.format("Extended by %g h: %s.", hours, table.concat(names, ", "))
 end
 
--- Apres Party anytime ------------------------------------------------------
--- The Apres Party is one of the campaigns a season may offer ($500, +16% guests, 8 h when seen). In a season
--- without it, SkiPanel borrows a campaign slot that isn't running (the cheapest), turns it into an Apres Party,
--- launches it free and puts the slot back as it was once the party is over, unused again. Writing a slot's
--- fields and its DisplayName (FText, accents included) was checked live 2026-12-19. The slot is part of the
--- player's save, so its original is kept in a lasting section, per map, until it's back.
+-- Special campaigns in any season -----------------------------------------
+-- The Apres Party and Powder Chasers are campaigns only some seasons offer. In a season without one, SkiPanel
+-- borrows a campaign slot that isn't running (the cheapest), turns it into that campaign, launches it free and
+-- puts the slot back as it was once it's over, unused again. Writing a slot's fields and its DisplayName
+-- (FText, accents included) was checked live 2026-12-19. The slot is part of the player's save, so its
+-- original is kept in a lasting section, per map, until it's back. Powder Chasers' own values change between
+-- seasons ($500 +19% 4 h, later $1,500 +12% 4.4 h), so the last ones seen in a season that offers it are kept
+-- and used.
 M.PARTY = { name = "Apr\195\168s Party", cost = 500, bonus = 0.16, skill = 0.5, apres = 1.0, hours = 8 }
+M.POWDER = { name = "Powder Chasers", cost = 1500, bonus = 0.12, skill = 0.8, apres = 0.0, hours = 4.4 }
 M.PARTY_START_GRACE_S = 120 -- a launch request still not running after this long is given up and undone
 
-local P = saved.lasting("party") -- [map] = { index (0-based), orig = the slot's own values, started, asked }
+M.SPECIALS = {
+    party = { label = "Apres Party", suffix = "", values = M.PARTY, plains = { "aprsparty", "apresparty" },
+        crowd = "apres crowd", started = "on" },
+    powder = { label = "Powder Chasers", suffix = "#powder", values = M.POWDER, plains = { "powderchasers" },
+        crowd = "skilled skiers", started = "running" },
+}
+
+-- [map .. suffix] = { index (0-based), orig = the slot's own values, started, asked }. The party's records
+-- are keyed by the map alone, as before Powder Chasers joined.
+local P = saved.lasting("party")
+local SEEN = saved.lasting("campaignsSeen") -- [kind] = values last seen in a season that offers it
 
 local function mapKey(econ)
     local full = econ:GetFullName()
     return full:match("^%S+%s+([^:]+):") or full
 end
 
-local function isParty(name)
+local function isKind(kind, name)
     local p = plain(name or "")
-    return p == "aprsparty" or p == "apresparty"
+    for _, want in ipairs(M.SPECIALS[kind].plains) do if p == want then return true end end
+    return false
 end
 
-isPartyQuery = function(query)
+specialOf = function(query)
     local q = plain(tostring(query or ""))
-    return q == "party" or q:sub(1, 3) == "apr"
+    if q == "party" or q:sub(1, 3) == "apr" then return "party" end
+    if q:sub(1, 3) == "pow" then return "powder" end
+    return nil
 end
 
 local function slotAt(econ, index)
@@ -144,54 +161,66 @@ local function put(slot, v)
     slot.bUsed = v.used
 end
 
--- Puts a borrowed slot back (only if it still holds the party: a new season or an older save has its own).
-local function giveBack(econ, map, why)
-    local rec = P[map]
-    local slot = slotAt(econ, rec.index)
-    local back = slot ~= nil and isParty(slot.DisplayName:ToString())
-    if back then put(slot, rec.orig) end
-    P[map] = nil
-    saved.save()
-    print(string.format("[SkiPanel] Apres Party %s%s\n", why, back and ("; " .. rec.orig.name .. " is back") or ""))
+local function valuesOf(name, slot, used)
+    return { name = name, cost = slot.Cost, bonus = slot.GuestBonusPct, skill = slot.SkillBias,
+        apres = slot.ApresBias, hours = slot.DurationHours, used = used }
 end
 
--- Run every 10 s: notes when the party starts, gives the slot back once it's over.
+-- Puts a borrowed slot back (only if it still holds the special: a new season or an older save has its own).
+local function giveBack(econ, kind, key, why)
+    local rec = P[key]
+    local slot = slotAt(econ, rec.index)
+    local back = slot ~= nil and isKind(kind, slot.DisplayName:ToString())
+    if back then put(slot, rec.orig) end
+    P[key] = nil
+    saved.save()
+    print(string.format("[SkiPanel] %s %s%s\n", M.SPECIALS[kind].label, why,
+        back and ("; " .. rec.orig.name .. " is back") or ""))
+end
+
+-- Run every 10 s: notes when a borrowed special starts, gives the slot back once it's over.
 function M.checkParty()
     if next(P) == nil then return end
     local econ = game.get("EconomySubsystem")
     if econ == nil then return end
     local map = mapKey(econ)
-    local rec = P[map]
-    if rec == nil then return end
-    local slot = slotAt(econ, rec.index)
-    if slot == nil or not isParty(slot.DisplayName:ToString()) then
-        P[map] = nil -- the season moved on, or a save from before the party was loaded
-        saved.save()
-        return
-    end
-    if econ:IsCampaignRunning(rec.index) then
-        if not rec.started then
-            rec.started = true
-            saved.save()
+    for kind, spec in pairs(M.SPECIALS) do
+        local key = map .. spec.suffix
+        local rec = P[key]
+        if rec ~= nil then
+            local slot = slotAt(econ, rec.index)
+            if slot == nil or not isKind(kind, slot.DisplayName:ToString()) then
+                P[key] = nil -- the season moved on, or a save from before it was launched was loaded
+                saved.save()
+            elseif econ:IsCampaignRunning(rec.index) then
+                if not rec.started then
+                    rec.started = true
+                    saved.save()
+                end
+            elseif rec.started then
+                giveBack(econ, kind, key, "is over")
+            elseif os.time() - (rec.asked or 0) > M.PARTY_START_GRACE_S then
+                giveBack(econ, kind, key, "didn't start")
+            end
         end
-    elseif rec.started then
-        giveBack(econ, map, "is over")
-    elseif os.time() - (rec.asked or 0) > M.PARTY_START_GRACE_S then
-        giveBack(econ, map, "didn't start")
     end
 end
 
--- Throws an Apres Party: the season's own if it has one, otherwise in a borrowed slot.
-function M.party()
+-- Launches a special campaign: the season's own if it has one, otherwise in a borrowed slot.
+function M.special(kind)
+    local spec = M.SPECIALS[kind]
     local econ = game.require("EconomySubsystem")
     local map = mapKey(econ)
-    local rec = P[map]
+    local key = map .. spec.suffix
+    local rec = P[key]
     local list = campaigns(econ)
     for _, c in ipairs(list) do
-        if isParty(c.name) then
-            if c.running then return string.format("%s is already on (%.1f h left).", c.name, c.left) end
+        if isKind(kind, c.name) then
+            if c.running then return string.format("%s is already %s (%.1f h left).", c.name, spec.started, c.left) end
             if rec == nil or rec.index ~= c.index then
-                -- The season's own party: launch it as it is.
+                -- The season's own: remember its values, then launch it as it is.
+                SEEN[kind] = valuesOf(c.name, c.raw, false)
+                saved.save()
                 local reused = ""
                 if c.used then
                     c.raw.bUsed = false
@@ -202,45 +231,50 @@ function M.party()
                 return string.format("Launching the season's %s%s for %.0f h, cost %s covered by SkiPanel.",
                     c.name, reused, c.hours, game.formatMoney(c.cost))
             end
-            if not rec.started then return "The Apres Party is starting." end
-            giveBack(econ, map, "is over") -- ended, not yet given back: do it now and throw a new one
+            if not rec.started then return string.format("%s is starting.", spec.label) end
+            giveBack(econ, kind, key, "is over") -- ended, not yet given back: do it now and launch a new one
             list = campaigns(econ)
             break
         end
     end
 
+    -- Slots another special has borrowed stay with it, running or not.
+    local held = {}
+    for _, other in pairs(M.SPECIALS) do
+        local r = P[map .. other.suffix]
+        if r ~= nil then held[r.index] = true end
+    end
     local pick = nil
     for _, c in ipairs(list) do
-        if not c.running and (pick == nil or c.cost < pick.cost) then pick = c end
+        if not c.running and not held[c.index] and (pick == nil or c.cost < pick.cost) then pick = c end
     end
     if pick == nil then
-        return "Every campaign is running, so there's no slot to borrow for an Apres Party. Try when one ends."
+        return string.format("Every campaign is running or borrowed, so there's no slot to borrow for %s. Try when one ends.",
+            spec.label)
     end
     local slot = pick.raw
-    P[map] = {
-        index = pick.index,
-        asked = os.time(),
-        orig = { name = pick.name, cost = slot.Cost, bonus = slot.GuestBonusPct, skill = slot.SkillBias,
-            apres = slot.ApresBias, hours = slot.DurationHours, used = slot.bUsed },
-    }
+    P[key] = { index = pick.index, asked = os.time(), orig = valuesOf(pick.name, slot, slot.bUsed) }
     saved.save()
-    local party = M.PARTY
-    put(slot, { name = party.name, cost = party.cost, bonus = party.bonus, skill = party.skill,
-        apres = party.apres, hours = party.hours, used = false })
-    econ:AddFundsWithNotification(party.cost)
+    local v = SEEN[kind] or spec.values
+    put(slot, { name = spec.values.name, cost = v.cost, bonus = v.bonus, skill = v.skill, apres = v.apres,
+        hours = v.hours, used = false })
+    econ:AddFundsWithNotification(v.cost)
     econ:BP_RequestActivateCampaign(pick.index)
-    return string.format("%s on for %d h: +%.0f%% guests, apres crowd. It borrows the %s slot, which comes back unused when the party ends. Cost covered by SkiPanel.",
-        party.name, party.hours, party.bonus * 100, pick.name)
+    return string.format("%s on for %g h: +%.0f%% guests, %s. It borrows the %s slot, which comes back unused when it ends. Cost covered by SkiPanel.",
+        spec.values.name, v.hours, v.bonus * 100, spec.crowd, pick.name)
 end
+
+function M.party() return M.special("party") end
 
 local loop = nil
 function M.start()
     if loop ~= nil then return end
     loop = LoopInGameThreadWithDelay(10000, function()
         local ok, err = pcall(M.checkParty)
-        if not ok then print("[SkiPanel] Apres Party check failed: " .. tostring(err) .. "\n") end
+        if not ok then print("[SkiPanel] Special campaign check failed: " .. tostring(err) .. "\n") end
     end)
 end
+
 
 -- Tickets -------------------------------------------------------------------
 

@@ -34,6 +34,9 @@ test("titles", () => {
 	expect(title("wind", base({ wind: { calm: false, cap: 10, mph: 25, slowed: 3 } }))).toBe("Wind\n25 mph\n3 lifts slowed");
 	expect(title("wind", base({ wind: { calm: true, cap: 10, mph: 12, slowed: 0 } }))).toBe("Wind\n12 mph\ncalm ≤10");
 	expect(watch(base({ wind: { calm: true, cap: 10, mph: 12, slowed: 0 } }), "wind.calm")).toBe(true);
+	expect(watch(base({ snowreport: { on: true, demand: 0.85, month: 0.25 } }), "snowreport.on")).toBe(true);
+	expect(watch(base({ snowreport: { on: false } }), "snowreport.on")).toBe(false);
+	expect(watch(base({}), "snowreport.on")).toBe(false);
 	expect(title("lights", base({ lights: {} }))).toBe("Lights\nselect\na trail");
 	expect(title("blowers", base({ blowers: {} }))).toBe("Snow\nselect\na trail");
 	expect(title("blowers", base({ blowers: { selected: "Home Free", covered: 62 } }))).toBe("Snow\nHome\nFree\n62%");

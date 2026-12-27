@@ -20,6 +20,8 @@ export type GameState = {
 	weather?: { type: number; name: string; tempC: number; tempF: number; nextChange: number; heldF?: number; auto?: boolean };
 	trails?: { total: number; open: number; closed: number; groomed: number; daylight?: boolean; limited?: number };
 	wind?: { calm: boolean; cap: number; mph: number; slowed: number };
+	/** Snow report: demand = guest demand it set for this month, month = the game's own for this month. */
+	snowreport?: { on: boolean; demand?: number; month?: number; lifts?: number; liftsOpen?: number; fresh?: number };
 	lights?: { selected?: string; lit?: number; same?: number };
 	blowers?: { selected?: string; covered?: number; same?: number };
 	lifts?: { selected?: string; interval?: number; own?: number; wait?: number; same?: number };

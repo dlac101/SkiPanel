@@ -73,6 +73,50 @@ local function climate()
     return biome.MonthlyClimate
 end
 
+-- Two features write the same multipliers: More guests (S.factor, every month) and the snow report
+-- (S.override[i], the demand its conditions give for month i, replacing the game's value for that month).
+-- apply() writes (override or the game's own) x factor; with neither on, the game's own values go back and
+-- are forgotten. S.demand holds the game's own values while anything is on.
+local function apply()
+    local active = S.factor ~= nil or (S.override ~= nil and next(S.override) ~= nil)
+    if not active then
+        if S.demand ~= nil then
+            climate():ForEach(function(i, e)
+                if S.demand[i] ~= nil then e:get().GuestDemandMultiplier = S.demand[i] end
+            end)
+        end
+        S.demand, S.override = nil, nil
+        return
+    end
+    if S.demand == nil then
+        local demand = {}
+        climate():ForEach(function(i, e) demand[i] = e:get().GuestDemandMultiplier end)
+        S.demand = demand
+    end
+    local factor = S.factor or 1
+    local override = S.override or {}
+    climate():ForEach(function(i, e)
+        local base = override[i] or S.demand[i]
+        if base ~= nil then e:get().GuestDemandMultiplier = base * factor end
+    end)
+end
+
+-- The game's own demand for month index i (1 = July, as MonthlyClimate is walked).
+function M.gameDemand(i)
+    if S.demand ~= nil and S.demand[i] ~= nil then return S.demand[i] end
+    local v = nil
+    climate():ForEach(function(j, e) if j == i then v = e:get().GuestDemandMultiplier end end)
+    return v
+end
+
+-- Sets (or with nil clears) the demand the snow report gives month index i.
+function M.setDemandOverride(i, value)
+    S.override = S.override or {}
+    S.override[i] = value
+    apply()
+    saved.save()
+end
+
 function M.more(factor)
     if factor == "off" then
         local cap = ""
@@ -81,26 +125,16 @@ function M.more(factor)
             cap = string.format(" Guest cap back to %d.", S.cap)
             S.cap = nil
         end
-        if S.demand ~= nil then
-            climate():ForEach(function(i, e)
-                if S.demand[i] ~= nil then e:get().GuestDemandMultiplier = S.demand[i] end
-            end)
-        end
-        S.demand, S.factor = nil, nil
+        S.factor = nil
+        apply()
         saved.save()
+        if S.override ~= nil then return "More guests off; the snow report still sets this month's demand." .. cap end
         return "Guest demand back to the game's own season." .. cap
     end
     factor = tonumber(factor or 2)
     if factor == nil or factor <= 0 or factor > 10 then error("factor must be above 0 and at most 10 (or off)") end
-    if S.demand == nil then
-        local demand = {}
-        climate():ForEach(function(i, e) demand[i] = e:get().GuestDemandMultiplier end)
-        S.demand = demand
-    end
-    climate():ForEach(function(i, e)
-        if S.demand[i] ~= nil then e:get().GuestDemandMultiplier = S.demand[i] * factor end
-    end)
     S.factor = factor
+    apply()
     saved.save()
     return string.format("Guest demand x%g. The game sets each day's guest target from it, so arrivals grow from "
         .. "the next arrival wave on.", factor)
