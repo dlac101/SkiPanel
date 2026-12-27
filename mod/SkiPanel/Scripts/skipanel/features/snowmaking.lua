@@ -71,6 +71,7 @@ end
 
 -- Share (0-1) of a trail inside some blower's cone: centre and both edges, every 5 m.
 function M.coverage(curves, sources)
+    sources = lights.near(sources, curves)
     local n, ok = 0, 0
     for _, c in ipairs(curves) do
         local steps = math.max(2, math.ceil(c.len / 500))
@@ -123,40 +124,24 @@ local function coneOf(sources)
     return M.CONE_CM, M.HALF_ANGLE_DEG
 end
 
-local function planFor(query)
-    local trail = lights.findTrail(query)
-    local curves = lights.curves(trail.info)
-    local sources = M.sources()
-    local len, half = coneOf(sources)
-    local ok, groundAt, reasons = lights.siteChecker()
-    local plan = lights.plan(curves, sources, ok, nil, M.shape(len, half))
-    plan.trail, plan.groundAt, plan.reasons, plan.sources, plan.len, plan.half = trail, groundAt, reasons, sources, len, half
-    return plan
-end
-
 local function describe(plan)
     local r = plan.reasons
     local why = {}
     for _, k in ipairs({ "slope", "trail", "building", "lift", "ground" }) do
         if r[k] > 0 then why[#why + 1] = k .. " " .. r[k] end
     end
-    return string.format("%s: %.0f%% covered now, %d snowblower(s) would make it %.0f%%%s.", plan.trail.name,
+    return string.format("%s: %.0f%% covered now, %d snowblower(s) would make it %.0f%%%s%s.", plan.trail.name,
         plan.before * 100, #plan.sites, plan.after * 100,
+        plan.steep > 0 and string.format(", %d on steep ground", plan.steep) or "",
         plan.skipped > 0 and string.format(" (%d spot(s) unreachable; sites refused: %s)", plan.skipped,
             #why > 0 and table.concat(why, ", ") or "none") or "")
-end
-
-function M.planStatus(query)
-    if query == nil or query == "" then error("which trail? e.g. sp blowers plan home free") end
-    return describe(planFor(query))
 end
 
 local cache, cacheAt = nil, -math.huge -- M.state's
 
 -- The settings of the blower nearest the trail that already covers part of it, to copy to new ones.
-local function settingsFrom(plan)
-    local curves = lights.curves(plan.trail.info)
-    for _, s in ipairs(plan.sources) do
+local function settingsFrom(curves, sources)
+    for _, s in ipairs(lights.near(sources, curves)) do
         if M.coverage(curves, { s }) > 0 then
             local b = s.actor
             return { depth = b.TargetDepthCm, temp = b.StartBelowTempC, auto = b.bAutomationEnabled }
@@ -165,25 +150,27 @@ local function settingsFrom(plan)
     return nil
 end
 
--- sp blowers place <trail>: places the planned snowblowers, free, aimed into the trail, with the trail's
--- existing blowers' settings, and fells the trees between each and the trail inside its cone.
-function M.place(query)
-    if query == nil or query == "" then error("which trail? e.g. sp blowers place home free") end
-    local plan = planFor(query)
-    if #plan.sites == 0 then return "Nothing to place: " .. describe(plan) end
-    local gs = StaticFindObject("/Script/Engine.Default__GameplayStatics")
-    local cls = game.class(M.CLASS)
-    local pc = FindFirstOf("PlayerController")
-    if cls == nil then error("snowblower class not found") end
-    local copy = settingsFrom(plan)
-    local om = game.get("ObstacleDataManager")
-    local placed, failed, felled = 0, 0, 0
-    for _, s in ipairs(plan.sites) do
-        local z = plan.groundAt(s.x, s.y)
-        local ok = pcall(function()
-            local half = math.rad(s.yaw) / 2
-            local xf = { Rotation = { X = 0, Y = 0, Z = math.sin(half), W = math.cos(half) },
-                Translation = { X = s.x, Y = s.y, Z = z + M.GROUND_OFFSET_CM }, Scale3D = { X = 1, Y = 1, Z = 1 } }
+-- Plans snowblowers along a trail and, with `place`, builds them: free, aimed into the trail, with the trail's
+-- existing blowers' settings, the trees between each and the trail felled inside its cone. Runs as a job
+-- (lights.build), so the answer comes in two parts.
+local function blowerJob(query, place, reply)
+    local trail = lights.findTrail(query)
+    local sources = M.sources()
+    local len, half = coneOf(sources)
+    local gs, cls, pc, om, copy
+    if place then
+        gs = StaticFindObject("/Script/Engine.Default__GameplayStatics")
+        cls = game.class(M.CLASS)
+        pc = FindFirstOf("PlayerController")
+        if cls == nil then error("snowblower class not found") end
+        om = game.get("ObstacleDataManager")
+        copy = settingsFrom(lights.curves(trail.info), sources)
+    end
+    return lights.build({
+        trail = trail, what = "snowblowers", sources = sources, shape = M.shape(len, half), place = place,
+        describe = describe,
+        build = function(s, z)
+            local xf = lights.transform(s, z + M.GROUND_OFFSET_CM)
             local actor = gs:BeginDeferredActorSpawnFromClass(pc, cls, xf, 1, nil, 1)
             gs:FinishSpawningActor(actor, xf, 1)
             actor:FinalizePlacement()
@@ -195,25 +182,39 @@ function M.place(query)
                     actor:SetAutomationEnabled(copy.auto)
                 end)
             end
-        end)
-        if ok then
-            placed = placed + 1
-            if om ~= nil then
-                local square = s.yaw - (s.aim or 0)
-                local okClear, n = pcall(M.clearInCone, om, s.x, s.y, z, s.yaw, square,
-                    (s.gap or M.GAP_CM) + M.CLEAR_PAST_EDGE_CM, plan.len, plan.half)
-                if okClear then felled = felled + n end
+            if om == nil then return 0 end
+            local square = s.yaw - (s.aim or 0)
+            local okClear, n = pcall(M.clearInCone, om, s.x, s.y, z, s.yaw, square,
+                (s.gap or M.GAP_CM) + M.CLEAR_PAST_EDGE_CM, len, half)
+            return okClear and n or 0
+        end,
+        finish = function(plan, placed, failed, felled)
+            if placed + failed == 0 then return "Nothing to place: " .. describe(plan) end
+            cache = nil
+            local after = M.coverage(plan.curves, M.sources())
+            local rest = ""
+            if plan.capped then
+                rest = " There is more to do: press again."
+            elseif after < M.ENOUGH and plan.skipped > 0 then
+                rest = " The spots left can't be reached: the ground is too steep or something is in the way."
             end
-        else
-            failed = failed + 1
-        end
-    end
-    cache = nil
-    local after = M.coverage(lights.curves(plan.trail.info), M.sources())
-    return string.format("Placed %d free snowblower(s) along %s%s%s and cleared %d tree(s) in front of them. Covered now %.0f%%.",
-        placed, plan.trail.name, failed > 0 and string.format(" (%d failed)", failed) or "",
-        copy ~= nil and string.format(" (settings copied: %.0f cm below %.1f C)", copy.depth, copy.temp) or "",
-        felled, after * 100)
+            return string.format("Placed %d free snowblower(s) along %s%s%s and cleared %d tree(s) in front of them. Covered now %.0f%%.%s",
+                placed, trail.name, failed > 0 and string.format(" (%d failed)", failed) or "",
+                copy ~= nil and string.format(" (settings copied: %.0f cm below %.1f C)", copy.depth, copy.temp) or "",
+                felled, after * 100, rest)
+        end,
+    }, reply)
+end
+
+function M.planStatus(query, reply)
+    if query == nil or query == "" then error("which trail? e.g. sp blowers plan home free") end
+    return blowerJob(query, false, reply)
+end
+
+-- sp blowers place <trail>
+function M.place(query, reply)
+    if query == nil or query == "" then error("which trail? e.g. sp blowers place home free") end
+    return blowerJob(query, true, reply)
 end
 
 -- Coverage of the selected trail for the Stream Deck, cached briefly: FindAllOf walks every object.

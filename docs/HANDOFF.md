@@ -1,5 +1,33 @@
 # Handoff (2026-12-26: the in-game panel is built; shown at the main menu only, not yet tried in a resort)
 
+## Lights / snowblowers planner rework (2026-12-27; on disk, NOT loaded in game yet: needs a SkiPanel reload)
+User report: on some trails Add lights / Add snowblowers froze the game (panel and deck offline) and then covered
+well under 80%. New resort, steep mountain, 27 trails, 831 lights, 351 blowers.
+- **Causes, measured live (read only):** (1) about half the ground beside the bad trails is over 20° at every
+  distance out (Hana's Hideaway: 0 lights planned, 280 sites refused for slope), yet 154 of the player's own 771
+  Tower Lights stand on more than 20° (steepest 45.6°) and 27 blowers on more than 30°, all upright; (2) trails
+  over about 50 m wide (55 to 90 m here) can't be lit across from the edges; (3) `MAX_PLACE` 60 ran out on long
+  trails; (4) the freeze: the old planner rebuilt and scored every candidate for each dark sample it could not
+  light (0.85 s for a 545 m trail, tens of seconds for 2.5 km), then spawned everything in the same call.
+- **Now:** `lights.plan(curves, sources, siteInfo, radius, shape, opts)`: `siteInfo(x, y, onTrail)` returns the
+  slope or nil; sites are made once and kept; order per dark sample = planned gap gentle (<= `MAX_SLOPE` 20),
+  planned gap steep (<= `STEEP_SLOPE` 40), the same at +5/+10/+15 m, then (Tower Lights only, `centreAims`) the
+  trail's centre line facing along it. `MAX_PLACE` 300, `MIN_APART_CM` 600. `lights.near` drops far sources
+  before coverage tests. `siteChecker` buckets buildings by cell and returns the validator too.
+- **Jobs:** new `skipanel/jobs.lua` (one job at a time, 12 ms of work per 25 ms tick). `lights.build(spec, reply)`
+  runs the plan as a coroutine of plain Lua (game calls stay outside it: the coroutine yields each site question)
+  and then builds a few per tick. `sp lights|blowers plan|place` answer at once ("Finding spots ..."), then
+  "Placing N ...", progress every 2 s, then the result; a second request while one runs is refused.
+- **Checked:** offline `test-plan.lua` 24 checks (scratchpad `...\904036308853\scratchpad\luatest`, `bun run.ts
+  test-plan.lua`, wasmoon). Live, read only, new files dofile'd beside the loaded ones: Hana's Hideaway lights
+  50 -> 99% (30 lights, 0.08 s; was 0 lights, 0.85 s), Whispering Runway 47 -> 100% (120, 71 of them centre,
+  0.58 s), Crusty Creek 90 -> 100% (57), Zenith Spur 0 -> 88%, Jagged Steeps 0 -> 97%; blowers 100% on all eight
+  tried. A plan-only job through `jobs.lua` in the live game: Whispering Runway answered after 2.1 s with the
+  game running. **Not done: nothing was placed with the new code** (spawning per tick, a centre-row light and a
+  light on 30°+ ground have not been seen in game). Tried and dropped: sites closer to the edge before the centre
+  row (55 m trail: 300 lights for 48%).
+- A wide trail now takes many lights (Whispering Runway 120). The tooltip and guide no longer warn of a freeze.
+
 ## In-game panel (built 2026-12-26; README "In-game panel", PLAN "Decisions")
 **User's choices:** drawer on the right, two tabs (Mountain, Business), separate titled sections; F9 plus a small
 "SkiPanel" screen tab; plain words, no command names, details in tooltips; look taken from the game; for the user now,

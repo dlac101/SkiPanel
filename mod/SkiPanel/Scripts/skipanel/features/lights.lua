@@ -15,6 +15,7 @@
 -- while this file said 94% lit; with the fan it is 65%. Lamp posts and barrier lights weren't measured: they
 -- are taken as round, at the same share (LIT_RANGE_RATIO) of their EffectRadius.
 local game = require("skipanel.game")
+local jobs = require("skipanel.jobs")
 
 local M = {}
 
@@ -144,9 +145,30 @@ local function inZone(sources, x, y)
     return false
 end
 
+-- The sources that could reach these curves at all: those within their own range of the box round the trail
+-- (a quadratic Bezier lies inside its three points). With 831 lights in the resort, testing every sample against
+-- every light took 0.07 s per trail (2026-12-27); most trails have a few dozen lights nearby.
+function M.near(sources, curves)
+    local x0, y0, x1, y1 = math.huge, math.huge, -math.huge, -math.huge
+    for _, c in ipairs(curves) do
+        local pad = c.w / 2
+        for _, p in ipairs({ c.a, c.b, c.d }) do
+            x0, y0 = math.min(x0, p[1] - pad), math.min(y0, p[2] - pad)
+            x1, y1 = math.max(x1, p[1] + pad), math.max(y1, p[2] + pad)
+        end
+    end
+    local list = {}
+    for _, s in ipairs(sources) do
+        local r = math.max(s.r or 0, s.zone or 0, s.len or 0)
+        if s.x >= x0 - r and s.x <= x1 + r and s.y >= y0 - r and s.y <= y1 + r then list[#list + 1] = s end
+    end
+    return list
+end
+
 -- Fraction (0-1) of a trail's samples lit (`test` defaults to really lit).
 function M.coverage(curves, sources, test)
     test = test or lit
+    sources = M.near(sources, curves)
     local n, ok = 0, 0
     for _, c in ipairs(curves) do
         local steps = math.max(2, math.ceil(c.len / STEP_CM))
@@ -208,7 +230,10 @@ M.TOWER_RADIUS_CM = 5000 -- EffectRadius; planning uses TOWER_LIT_CM
 M.PLAN_REACH = 0.95 -- plan to this share of a Tower Light's reach and fan, so planned spots aren't at the edge
 M.PLAN_ANGLE = 0.9
 M.PLAN_STEP_CM = 500
-M.MAX_PLACE = 60
+-- A runaway guard only. It was 60, which a long trail used up before its end: Crusty Creek is 3.2 km and needs
+-- about 29 lights per km and side row (2026-12-27).
+M.MAX_PLACE = 300
+M.MIN_APART_CM = 600 -- new sites keep this far from each other (two aims at one spot used to be possible)
 M.NEAR_GAP = 0.9 -- a site may come no closer than this share of the planned gap to any part of the trail
 -- When no site at the planned gap can be used for a dark spot (steep ground, buildings), these further distances
 -- out are tried before giving up on it. Shorty's Escape was left 82% lit with 44 spots refused for slope at the
@@ -219,7 +244,8 @@ M.FALLBACK_EXTRA_CM = { 500, 1000, 1500 }
 -- circleShape: a round light of `radius` (tests).
 -- A shape has: gap(widthCm) -> cm outside the edge; aims = degrees added to the square-to-trail facing (each
 -- is tried); reach = the farthest it covers (cm); covers(site, x, y) for a site { x, y, fx, fy } (fx, fy = unit
--- facing); covered(sources, x, y) for what already stands.
+-- facing); covered(sources, x, y) for what already stands. Optional: centreAims = it may also stand on the
+-- trail's centre line, facing these degrees off the trail's direction; fallbacks; steepSlope.
 function M.circleShape(radius)
     local r2 = radius * radius
     return {
@@ -240,19 +266,39 @@ function M.towerShape()
     return {
         gap = M.edgeGap,
         aims = { 0, -25, 25 },
+        -- Down the middle of the trail, facing along it either way: the user lit 69 m wide Home Free that way by
+        -- hand (about 24 lights, 2026-12-19) once the edge rows had left its centre dark.
+        centreAims = { 0, 180 },
         reach = reach,
         covers = function(site, x, y) return inFan(site, reach, cos, x, y) end,
         covered = lit,
     }
 end
 
--- `curves` from M.curves; `sources` from M.sources (or the shape's own kind); `siteOk(x, y)` -> true/false
--- (slope, obstacles...); `shape` defaults to a Tower Light, or a round light of `radius` if one is given.
--- Returns { sites = { { x, y, yaw (deg, facing the trail), along (cm), gap }, ... }, before, after (0-1),
--- skipped (samples no site could cover), samples }.
-function M.plan(curves, sources, siteOk, radius, shape)
+-- `curves` from M.curves; `sources` from M.sources (or the shape's own kind); `shape` defaults to a Tower Light,
+-- or a round light of `radius` if one is given.
+-- `siteInfo(x, y, onTrail)` -> the ground's slope in degrees where something may stand there, nil / false where
+-- it may not (true counts as flat; no function = anywhere). Asked once per site.
+-- `opts`: pause (called often; a job yields in it), maxSlope, steepSlope, maxPlace.
+-- Returns { sites = { { x, y, yaw (deg), along (cm), gap, aim, slope, onTrail }, ... }, before, after (0-1),
+-- skipped (samples no site could cover), samples, steep and centre (how many sites of each kind), capped }.
+--
+-- For each dark sample, sites are tried in this order and the first kind that has a usable one wins:
+--   at the planned gap on gentle ground (<= maxSlope), there on steep ground (<= steepSlope), then the same pair
+--   at each fallback distance further out, and last (shapes with centreAims) on the trail's centre line.
+-- Tried and dropped: sites closer to the edge than the planned gap before the centre row. The first distance that
+-- just reaches the centre line lights a sliver of it per light (55 m trail: 300 lights for 48%).
+-- Steep ground and the centre row were added 2026-12-27: on a steep mountain half of all sites beside the trails
+-- were over 20 degrees whatever the distance out (Hana's Hideaway planned 0 lights, 280 sites refused for
+-- slope), and trails wider than about 64 m can't be lit across from their edges.
+function M.plan(curves, sources, siteInfo, radius, shape, opts)
     shape = shape or (radius and M.circleShape(radius)) or M.towerShape()
+    opts = opts or {}
+    local pause = opts.pause or function() end
     local covers, reach = shape.covers, shape.reach
+    local gentle = opts.maxSlope or M.MAX_SLOPE
+    local steep = math.max(gentle, opts.steepSlope or shape.steepSlope or M.STEEP_SLOPE)
+    local maxPlace = opts.maxPlace or M.MAX_PLACE
     local samples, stations, along = {}, {}, 0
     for _, c in ipairs(curves) do
         local steps = math.max(1, math.ceil(c.len / M.PLAN_STEP_CM))
@@ -266,17 +312,29 @@ function M.plan(curves, sources, siteOk, radius, shape)
             stations[#stations + 1] = { x = x, y = y, nx = -ty, ny = tx, half = half, w = c.w, s = s,
                 first = #samples + 1 }
             for _, f in ipairs({ 0, -1, -0.5, 0.5, 1 }) do
-                samples[#samples + 1] = { x = x - ty * half * f, y = y + tx * half * f, s = s }
+                samples[#samples + 1] = { x = x - ty * half * f, y = y + tx * half * f, s = s, st = #stations }
             end
         end
         along = along + c.len
     end
+    sources = M.near(sources, curves)
     local lit0 = 0
     for _, p in ipairs(samples) do
         p.lit = shape.covered(sources, p.x, p.y)
         if p.lit then lit0 = lit0 + 1 end
     end
-    local sites, skipped = {}, 0
+    -- Per station: the stations (lo..hi) and samples (loS..hiS) within reach of it along the trail.
+    do
+        local lo, hi = 1, 1
+        for si, st in ipairs(stations) do
+            while st.s - stations[lo].s > reach do lo = lo + 1 end
+            if hi < si then hi = si end
+            while hi < #stations and stations[hi + 1].s - st.s <= reach do hi = hi + 1 end
+            st.lo, st.hi = lo, hi
+            st.loS = stations[lo].first
+            st.hiS = (hi < #stations) and (stations[hi + 1].first - 1) or #samples
+        end
+    end
     -- With `site` placed: how far along the first sample still uncovered would be (samples run in order along
     -- the trail, and everything before `from` is covered or skipped), and how many samples between samples
     -- lo and hi it newly covers.
@@ -306,77 +364,112 @@ function M.plan(curves, sources, siteOk, radius, shape)
         end
         return true
     end
-    local okCache = {}
-    local function siteAccepted(x, y)
-        if siteOk == nil then return true end
-        local key = x .. "," .. y
-        if okCache[key] == nil then okCache[key] = siteOk(x, y) and true or false end
-        return okCache[key]
-    end
-    while #sites < M.MAX_PLACE do
-        local target, targetIndex = nil, nil
-        for i, p in ipairs(samples) do
-            if not p.lit and not p.skip then target, targetIndex = p, i; break end
+    -- The site at a station: `side` -1 / 1 = outside that edge, at the planned gap plus extras[ei]; 0 = on the
+    -- centre line. Made on first use and kept, so each is checked once (the old planner built and scored every
+    -- candidate again for every dark sample it could not light: 0.85 s for 281 such samples on a 545 m trail).
+    local extras = { 0, table.unpack(shape.fallbacks or M.FALLBACK_EXTRA_CM) }
+    local made = {}
+    local function siteAt(si, side, ei)
+        local key = (si * 3 + side + 1) * 16 + ei
+        local site = made[key]
+        if site ~= nil then return site end
+        local st = stations[si]
+        local x, y, usable = st.x, st.y, true
+        site = { s = st.s, st = st }
+        if side == 0 then
+            site.onTrail, site.gap = true, -st.half
+            site.square = math.deg(math.atan(-st.nx, st.ny)) -- along the trail, the way it runs
+        else
+            local off = st.half + shape.gap(st.w) + extras[ei]
+            x, y = st.x + st.nx * off * side, st.y + st.ny * off * side
+            site.gap = off - st.half
+            site.square = math.deg(math.atan(-st.ny * side, -st.nx * side)) -- square to the trail, facing it
+            usable = clearOfTrail(x, y)
         end
-        if target == nil then break end
-        local function candidatesAt(extra)
-        local candidates = {}
-        for si, st in ipairs(stations) do
-            if math.abs(st.s - target.s) <= reach then
-                -- samples within reach along the trail, for counting what a site here adds
-                local lo, hi = si, si
-                while lo > 1 and st.s - stations[lo - 1].s <= reach do lo = lo - 1 end
-                while hi < #stations and stations[hi + 1].s - st.s <= reach do hi = hi + 1 end
-                local loS = stations[lo].first
-                local hiS = (hi < #stations) and (stations[hi + 1].first - 1) or #samples
-                local off = st.half + shape.gap(st.w) + extra
-                for _, side in ipairs({ -1, 1 }) do
-                    local x, y = st.x + st.nx * off * side, st.y + st.ny * off * side
-                    if clearOfTrail(x, y) then
-                        local square = math.deg(math.atan(-st.ny * side, -st.nx * side))
-                        for _, aim in ipairs(shape.aims) do
-                            local yaw = square + aim
-                            local site = { x = x, y = y, fx = math.cos(math.rad(yaw)), fy = math.sin(math.rad(yaw)) }
-                            if covers(site, target.x, target.y) then
-                                local frontier, n = score(site, targetIndex, loS, hiS)
-                                candidates[#candidates + 1] = { site = site, s = st.s, n = n, frontier = frontier,
-                                    gap = off - st.half, yaw = yaw, aim = aim }
+        site.x, site.y = x, y
+        site.slope = false
+        if usable then
+            local slope = 0
+            if siteInfo ~= nil then slope = siteInfo(x, y, side == 0) end
+            if slope == true then slope = 0 end
+            site.slope = slope or false
+        end
+        made[key] = site
+        return site
+    end
+    local edges, centre = { -1, 1 }, { 0 }
+    local tiers = {}
+    for ei = 1, #extras do -- the planned gap, then further out
+        tiers[#tiers + 1] = { sides = edges, extra = ei, slope = gentle }
+        if steep > gentle then tiers[#tiers + 1] = { sides = edges, extra = ei, slope = steep } end
+    end
+    if shape.centreAims ~= nil then tiers[#tiers + 1] = { sides = centre, extra = 1, slope = steep } end
+
+    local sites, skipped, capped = {}, 0, false
+    local apart2 = M.MIN_APART_CM * M.MIN_APART_CM
+    local function apart(site)
+        for _, s in ipairs(sites) do
+            local dx, dy = s.x - site.x, s.y - site.y
+            if dx * dx + dy * dy < apart2 then return false end
+        end
+        return true
+    end
+    local nextIndex = 1
+    while true do
+        while nextIndex <= #samples and (samples[nextIndex].lit or samples[nextIndex].skip) do
+            nextIndex = nextIndex + 1
+        end
+        if nextIndex > #samples then break end
+        if #sites >= maxPlace then capped = true; break end
+        local target = samples[nextIndex]
+        local near = stations[target.st]
+        local best = nil
+        for _, tier in ipairs(tiers) do
+            for si = near.lo, near.hi do
+                pause()
+                local st = stations[si]
+                for _, side in ipairs(tier.sides) do
+                    local site = siteAt(si, side, tier.extra)
+                    if site.slope and site.slope <= tier.slope and apart(site) then
+                        for _, aim in ipairs(side == 0 and shape.centreAims or shape.aims) do
+                            local yaw = site.square + aim
+                            local cand = { x = site.x, y = site.y, fx = math.cos(math.rad(yaw)), fy = math.sin(math.rad(yaw)) }
+                            if covers(cand, target.x, target.y) then
+                                local frontier, n = score(cand, nextIndex, st.loS, st.hiS)
+                                local b = best
+                                local better = b == nil or frontier > b.frontier
+                                    or (frontier == b.frontier and (n > b.n
+                                    or (n == b.n and (st.s > b.s
+                                    or (st.s == b.s and math.abs(aim) < math.abs(b.aim))))))
+                                if better then
+                                    best = { cand = cand, site = site, s = st.s, n = n, frontier = frontier, yaw = yaw, aim = aim }
+                                end
                             end
                         end
                     end
                 end
             end
+            if best ~= nil then break end
         end
-        table.sort(candidates, function(a, b)
-            if a.frontier ~= b.frontier then return a.frontier > b.frontier end
-            if a.n ~= b.n then return a.n > b.n end
-            if a.s ~= b.s then return a.s > b.s end
-            return math.abs(a.aim) < math.abs(b.aim)
-        end)
-        return candidates
-        end
-        local chosen = nil
-        for _, extra in ipairs({ 0, table.unpack(shape.fallbacks or M.FALLBACK_EXTRA_CM) }) do
-            for _, cand in ipairs(candidatesAt(extra)) do
-                if siteAccepted(cand.site.x, cand.site.y) then chosen = cand; break end
-            end
-            if chosen ~= nil then break end
-        end
-        if chosen == nil then
+        if best == nil then
             target.skip = true
             skipped = skipped + 1
         else
-            sites[#sites + 1] = { x = chosen.site.x, y = chosen.site.y, yaw = chosen.yaw, along = chosen.s,
-                gap = chosen.gap, aim = chosen.aim }
+            sites[#sites + 1] = { x = best.site.x, y = best.site.y, yaw = best.yaw, along = best.s,
+                gap = best.site.gap, aim = best.aim, slope = best.site.slope, onTrail = best.site.onTrail }
             for _, p in ipairs(samples) do
-                if not p.lit and covers(chosen.site, p.x, p.y) then p.lit = true end
+                if not p.lit and covers(best.cand, p.x, p.y) then p.lit = true end
             end
         end
     end
-    local litN = 0
+    local litN, steepN, centreN = 0, 0, 0
     for _, p in ipairs(samples) do if p.lit then litN = litN + 1 end end
+    for _, s in ipairs(sites) do
+        if s.onTrail then centreN = centreN + 1 end
+        if s.slope > gentle then steepN = steepN + 1 end
+    end
     return { sites = sites, before = lit0 / #samples, after = litN / #samples, skipped = skipped,
-        samples = #samples }
+        samples = #samples, steep = steepN, centre = centreN, capped = capped }
 end
 
 -- Placement in the game ---------------------------------------------------------------------------------------
@@ -386,7 +479,11 @@ end
 -- UPlacementValidationComponent:ValidatePlacement said Valid even at 40°, so sites are checked here instead:
 -- GetSlopeAngleAt (<= MAX_SLOPE), TraceToTerrain for the ground, and distance from trails, buildings and lifts.
 M.TOWER_CLASS = "/Game/Blueprints/Decorations/BP_TowerLight.BP_TowerLight_C"
-M.MAX_SLOPE = 20         -- degrees; the game's own limit for the tower is 22
+M.MAX_SLOPE = 20         -- degrees; preferred ground. The game's own limit for the tower is 22
+-- Steeper ground is used where nothing gentler can light a spot. Read live 2026-12-27 in a resort on a steep
+-- mountain: 154 of the player's 771 Tower Lights stood on more than 20 degrees (58 over 25, 24 over 30, the
+-- steepest 45.6) and 27 of 351 snowblowers on more than 30 (steepest 37.9), all upright (pitch and roll 0).
+M.STEEP_SLOPE = 40
 M.CLEAR_TRAIL_CM = 250   -- a site stays this far outside every trail's edge (the planned gap is at least 300)
 M.CLEAR_BUILDING_CM = 1000
 M.CLEAR_LIFT_CM = 800    -- from a lift's line between its terminals
@@ -487,12 +584,15 @@ local function siteChecker()
             end
         end
     end)
-    local buildings = {}
+    local buildings = {} -- by grid cell, like the trail points: a big resort has over a thousand
     game.require("PlaceableRegistrySubsystem").Buildings:ForEach(function(_, e)
         local b = e:get()
         if b ~= nil and b:IsValid() then
             local p = b:K2_GetActorLocation()
-            buildings[#buildings + 1] = { p.X, p.Y }
+            local key = math.floor(p.X / cell) .. "," .. math.floor(p.Y / cell)
+            local list = buildings[key]
+            if list == nil then list = {}; buildings[key] = list end
+            list[#list + 1] = { p.X, p.Y }
         end
     end)
     local lifts = {}
@@ -504,31 +604,37 @@ local function siteChecker()
     end
     local ground = {}
     local reasons = { slope = 0, trail = 0, building = 0, lift = 0, ground = 0 }
-    local function ok(x, y)
+    -- The slope (degrees) at a site that may be used, nil where it may not. `onTrail` = a site meant to stand
+    -- on a trail (the centre row), so trails don't rule it out.
+    local function info(x, y, onTrail)
         local cx, cy = math.floor(x / cell), math.floor(y / cell)
         for i = cx - 1, cx + 1 do
             for j = cy - 1, cy + 1 do
-                for _, p in ipairs(grid[i .. "," .. j] or {}) do
-                    local lim = p[3] + M.CLEAR_TRAIL_CM
-                    if (p[1] - x) ^ 2 + (p[2] - y) ^ 2 < lim * lim then reasons.trail = reasons.trail + 1; return false end
+                local key = i .. "," .. j
+                if not onTrail then
+                    for _, p in ipairs(grid[key] or {}) do
+                        local lim = p[3] + M.CLEAR_TRAIL_CM
+                        if (p[1] - x) ^ 2 + (p[2] - y) ^ 2 < lim * lim then reasons.trail = reasons.trail + 1; return nil end
+                    end
+                end
+                for _, b in ipairs(buildings[key] or {}) do
+                    if (b[1] - x) ^ 2 + (b[2] - y) ^ 2 < M.CLEAR_BUILDING_CM ^ 2 then reasons.building = reasons.building + 1; return nil end
                 end
             end
         end
-        for _, b in ipairs(buildings) do
-            if (b[1] - x) ^ 2 + (b[2] - y) ^ 2 < M.CLEAR_BUILDING_CM ^ 2 then reasons.building = reasons.building + 1; return false end
-        end
         for _, l in ipairs(lifts) do
-            if segDist2(x, y, l[1], l[2], l[3], l[4]) < M.CLEAR_LIFT_CM ^ 2 then reasons.lift = reasons.lift + 1; return false end
+            if segDist2(x, y, l[1], l[2], l[3], l[4]) < M.CLEAR_LIFT_CM ^ 2 then reasons.lift = reasons.lift + 1; return nil end
         end
         local hit = {}
         v:TraceToTerrain({ X = x, Y = y, Z = 1000000 }, hit)
-        if hit.ImpactPoint == nil then reasons.ground = reasons.ground + 1; return false end
+        if hit.ImpactPoint == nil then reasons.ground = reasons.ground + 1; return nil end
         local z = hit.ImpactPoint.Z
-        if v:GetSlopeAngleAt({ X = x, Y = y, Z = z }) > M.MAX_SLOPE then reasons.slope = reasons.slope + 1; return false end
+        local slope = v:GetSlopeAngleAt({ X = x, Y = y, Z = z })
+        if slope > M.STEEP_SLOPE then reasons.slope = reasons.slope + 1; return nil end
         ground[x .. "," .. y] = z
-        return true
+        return slope
     end
-    return ok, function(x, y) return ground[x .. "," .. y] end, reasons
+    return info, function(x, y) return ground[x .. "," .. y] end, reasons, v
 end
 M.siteChecker = siteChecker
 M.point, M.tangent = point, tangent
@@ -581,35 +687,91 @@ local function clearInFront(om, x, y, z, yawDeg, reach)
 end
 M.clearInFront = clearInFront -- for tests
 
-local function planFor(query)
-    local trail = findTrail(query)
-    local ok, groundAt, reasons = siteChecker()
-    local plan = M.plan(M.curves(trail.info), M.sources(), ok)
-    plan.trail, plan.groundAt, plan.reasons = trail, groundAt, reasons
-    return plan
-end
-
 local function describe(plan)
     local r = plan.reasons
     local blocked = {}
     for _, k in ipairs({ "slope", "trail", "building", "lift", "ground" }) do
         if r[k] > 0 then blocked[#blocked + 1] = k .. " " .. r[k] end
     end
-    return string.format("%s (%d): %d Tower Light(s), lit %.0f%% -> %.0f%%%s%s",
+    return string.format("%s (%d): %d Tower Light(s), lit %.0f%% -> %.0f%%%s%s%s%s",
         plan.trail.name, plan.trail.id, #plan.sites, plan.before * 100, plan.after * 100,
+        plan.centre > 0 and string.format("; %d down the middle of the trail", plan.centre) or "",
+        plan.steep > 0 and string.format("; %d on steep ground", plan.steep) or "",
         plan.skipped > 0 and string.format("; %d spot(s) no site could reach", plan.skipped) or "",
         #blocked > 0 and (" (sites turned down: " .. table.concat(blocked, ", ") .. ")") or "")
 end
 
--- sp lights plan <trail>: what placing would do, without placing anything.
-function M.planStatus(query)
-    if query == nil or query == "" then error("which trail? e.g. sp lights plan frosty") end
-    local plan = planFor(query)
-    local lines = { "Plan, nothing placed: " .. describe(plan) }
-    for i, s in ipairs(plan.sites) do
-        lines[#lines + 1] = string.format("  %d. %.0f m along, at %.0f %.0f, facing %.0f°", i, s.along / 100, s.x, s.y, s.yaw)
-    end
-    return table.concat(lines, "\n")
+-- Planning and building as a job ------------------------------------------------------------------------------
+-- Shared with the snowblowers (snowmaking.lua). Works in slices (jobs.lua), so the game is never held up:
+-- planning runs as a coroutine of plain Lua that hands back control when its slice is used up, and asks this
+-- side for each site's ground (the game calls stay outside the coroutine); building then goes a few per tick.
+-- spec: trail (from findTrail), what ("Tower Lights"), sources, shape, place (false = plan only),
+--   describe(plan) -> text for a plan-only run, build(site, z) -> trees felled (raises when nothing got built),
+--   finish(plan, placed, failed, felled) -> the final text (also called with nothing to place).
+-- Returns the line to answer with at once; progress and the result follow through `reply`.
+M.NOTE_SECONDS = 2
+function M.build(spec, reply)
+    local trail = spec.trail
+    local info, groundAt, reasons, validator = siteChecker()
+    local curves = M.curves(trail.info)
+    local untilClock = 0
+    local co = coroutine.create(function()
+        return M.plan(curves, spec.sources, function(x, y, onTrail) return coroutine.yield(x, y, onTrail) end,
+            nil, spec.shape, { pause = function() if os.clock() >= untilClock then coroutine.yield() end end })
+    end)
+    local plan, answer, done = nil, nil, 0
+    local placed, failed, felled, notedAt = 0, 0, 0, os.clock()
+    jobs.start(spec.what .. " along " .. trail.name, function(deadline, note)
+        untilClock = deadline
+        if not validator:IsValid() then error("the resort changed", 0) end
+        if plan == nil then
+            repeat
+                local r = table.pack(coroutine.resume(co, answer))
+                answer = nil
+                if not r[1] then error(r[2], 0) end
+                if coroutine.status(co) == "dead" then
+                    plan = r[2]
+                    plan.trail, plan.curves, plan.groundAt, plan.reasons = trail, curves, groundAt, reasons
+                    if not spec.place then return spec.describe(plan) end
+                    if #plan.sites == 0 then return spec.finish(plan, 0, 0, 0) end
+                    note(string.format("Placing %d %s along %s.", #plan.sites, spec.what, trail.name))
+                    notedAt = os.clock()
+                    return nil
+                end
+                -- three values = the planner asks about a site; none = its slice is used up
+                if r.n >= 3 then answer = info(r[2], r[3], r[4]) or false end
+            until os.clock() >= deadline
+            return nil
+        end
+        while done < #plan.sites do
+            done = done + 1
+            local s = plan.sites[done]
+            local ok, n = pcall(spec.build, s, groundAt(s.x, s.y))
+            if ok then
+                placed = placed + 1
+                felled = felled + (n or 0)
+            else
+                failed = failed + 1
+            end
+            if os.clock() >= deadline then break end
+        end
+        if done < #plan.sites then
+            if os.clock() - notedAt >= M.NOTE_SECONDS then
+                notedAt = os.clock()
+                note(string.format("Placing %s along %s: %d of %d done.", spec.what, trail.name, done, #plan.sites))
+            end
+            return nil
+        end
+        return spec.finish(plan, placed, failed, felled)
+    end, reply)
+    return string.format("Finding spots for %s along %s. The game keeps running; the result follows.", spec.what, trail.name)
+end
+
+-- A quaternion-and-place transform for a site standing upright at height z, facing its yaw.
+function M.transform(site, z)
+    local half = math.rad(site.yaw) / 2
+    return { Rotation = { X = 0, Y = 0, Z = math.sin(half), W = math.cos(half) },
+        Translation = { X = site.x, Y = site.y, Z = z }, Scale3D = { X = 1, Y = 1, Z = 1 } }
 end
 
 -- Night hours. Once a trail is lit (LIT_ENOUGH), placing lights also moves its close to the resort's standard
@@ -658,44 +820,67 @@ local function extendHours(trailId)
 end
 M._extendHours = extendHours -- for tests
 
--- sp lights place <trail>: places the planned Tower Lights, free, and extends a lit trail's hours.
-function M.place(query)
-    if query == nil or query == "" then error("which trail? e.g. sp lights place frosty") end
-    local plan = planFor(query)
-    if #plan.sites == 0 then return "Nothing to place: " .. describe(plan) .. extendHours(plan.trail.id) end
-    local gs = StaticFindObject("/Script/Engine.Default__GameplayStatics")
-    local cls = game.class(M.TOWER_CLASS)
-    local pc = FindFirstOf("PlayerController")
-    if cls == nil then error("Tower Light class not found") end
-    local om = game.get("ObstacleDataManager")
-    local placed, failed, felled = 0, 0, 0
-    for _, s in ipairs(plan.sites) do
-        local ok = pcall(function()
-            local half = math.rad(s.yaw) / 2
-            local xf = { Rotation = { X = 0, Y = 0, Z = math.sin(half), W = math.cos(half) },
-                Translation = { X = s.x, Y = s.y, Z = plan.groundAt(s.x, s.y) + M.GROUND_OFFSET_CM },
-                Scale3D = { X = 1, Y = 1, Z = 1 } }
+-- Plans Tower Lights along a trail and, with `place`, builds them: free, and a lit trail's hours are extended.
+local function towerJob(query, place, reply)
+    local trail = findTrail(query)
+    local gs, cls, pc, om
+    if place then
+        gs = StaticFindObject("/Script/Engine.Default__GameplayStatics")
+        cls = game.class(M.TOWER_CLASS)
+        pc = FindFirstOf("PlayerController")
+        if cls == nil then error("Tower Light class not found") end
+        om = game.get("ObstacleDataManager")
+    end
+    return M.build({
+        trail = trail, what = "Tower Lights", sources = M.sources(), place = place,
+        describe = function(plan)
+            local lines = { "Plan, nothing placed: " .. describe(plan) }
+            for i, s in ipairs(plan.sites) do
+                lines[#lines + 1] = string.format("  %d. %.0f m along, at %.0f %.0f, facing %.0f°, slope %.0f°%s", i,
+                    s.along / 100, s.x, s.y, s.yaw, s.slope, s.onTrail and ", on the trail" or "")
+            end
+            return table.concat(lines, "\n")
+        end,
+        build = function(s, z)
+            local xf = M.transform(s, z + M.GROUND_OFFSET_CM)
             local actor = gs:BeginDeferredActorSpawnFromClass(pc, cls, xf, 1, nil, 1)
             gs:FinishSpawningActor(actor, xf, 1)
             actor:FinalizePlacement() -- returns nothing; check the result instead
             if not actor:IsValid() or actor.bIsPreview then error("not finalized") end
-        end)
-        if ok then
-            placed = placed + 1
-            if om ~= nil then
-                local okClear, n = pcall(clearInFront, om, s.x, s.y, plan.groundAt(s.x, s.y), s.yaw,
-                    (s.gap or 700) + M.CLEAR_PAST_EDGE_CM)
-                if okClear then felled = felled + n end
+            -- a light on the trail has no trees in front of it
+            if om == nil or s.onTrail then return 0 end
+            local okClear, n = pcall(clearInFront, om, s.x, s.y, z, s.yaw, (s.gap or 700) + M.CLEAR_PAST_EDGE_CM)
+            return okClear and n or 0
+        end,
+        finish = function(plan, placed, failed, felled)
+            if placed + failed == 0 then return "Nothing to place: " .. describe(plan) .. extendHours(trail.id) end
+            cache = nil
+            local after = M.coverage(plan.curves, M.sources())
+            local rest = ""
+            if plan.capped then
+                rest = " There is more to do: press again."
+            elseif after < M.LIT_ENOUGH and plan.skipped > 0 then
+                rest = " The dark spots left can't be reached: the ground is too steep or something is in the way."
             end
-        else
-            failed = failed + 1
-        end
-    end
-    cache = nil
-    local after = M.coverage(M.curves(plan.trail.info), M.sources())
-    return string.format("Placed %d free Tower Light(s) along %s%s and cleared %d tree(s) in front of them. Lit now %.0f%%.%s",
-        placed, plan.trail.name, failed > 0 and string.format(" (%d failed)", failed) or "", felled, after * 100,
-        extendHours(plan.trail.id))
+            return string.format("Placed %d free Tower Light(s) along %s%s%s and cleared %d tree(s) in front of them. Lit now %.0f%%.%s%s",
+                placed, trail.name,
+                plan.centre > 0 and string.format(", %d down the middle of the trail,", plan.centre) or "",
+                failed > 0 and string.format(" (%d failed)", failed) or "", felled, after * 100, rest,
+                extendHours(trail.id))
+        end,
+    }, reply)
+end
+
+-- sp lights plan <trail>: what placing would do, without placing anything.
+function M.planStatus(query, reply)
+    if query == nil or query == "" then error("which trail? e.g. sp lights plan frosty") end
+    return towerJob(query, false, reply)
+end
+
+-- sp lights place <trail>: places the planned Tower Lights, free, and extends a lit trail's hours.
+function M.place(query, reply)
+    if query == nil or query == "" then error("which trail? e.g. sp lights place frosty") end
+    return towerJob(query, true, reply)
 end
 
 -- sp lights clear <trail>: clears trees between the trail and every Tower Light standing within CLEAR_NEAR_CM of

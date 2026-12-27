@@ -137,21 +137,21 @@ local demolish = require("skipanel.features.demolish")
         return trails.status()
     end)
 
-    commands.add("blowers", "sp blowers [trail] | plan <trail> | place <trail> (trail = name, id or selected; free snowblowers aimed into the trail, trees in front cleared)", function(args)
+    commands.add("blowers", "sp blowers [trail] | plan <trail> | place <trail> (trail = name, id or selected; free snowblowers aimed into the trail, trees in front cleared; plan and place answer in two parts, the game keeps running meanwhile)", function(args, reply)
         local action = (args[1] or ""):lower()
         local query = table.concat(args, " ", 2)
-        if action == "plan" then return snowmaking.planStatus(query) end
-        if action == "place" then return snowmaking.place(query) end
+        if action == "plan" then return snowmaking.planStatus(query, reply) end
+        if action == "place" then return snowmaking.place(query, reply) end
         return snowmaking.status(args[1] and table.concat(args, " ") or nil)
     end)
 
-    commands.add("lights", "sp lights [trail] | plan <trail> | place <trail> | clear <trail> (trail = name, id or selected; free Tower Lights, trees cleared)", function(args)
+    commands.add("lights", "sp lights [trail] | plan <trail> | place <trail> | clear <trail> (trail = name, id or selected; free Tower Lights, trees cleared; plan and place answer in two parts, the game keeps running meanwhile)", function(args, reply)
         local action = (args[1] or ""):lower()
         if action == "plan" or action == "place" or action == "clear" then
             local query = table.concat(args, " ", 2)
-            if action == "plan" then return lights.planStatus(query) end
+            if action == "plan" then return lights.planStatus(query, reply) end
             if action == "clear" then return lights.clear(query) end
-            return lights.place(query)
+            return lights.place(query, reply)
         end
         return lights.status(args[1] and table.concat(args, " ") or nil)
     end)
